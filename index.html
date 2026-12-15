@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="site-base" content="/modern-desk-site/" />
+  <link rel="icon" href="/modern-desk-site/favicon.svg" />
+  <meta name="description" content="Modern Desk 是一个以 3D 书房为入口的个人数字空间。探索持续构建的项目、技术文章与思考，也可以直接访问独立内容页面。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Modern Desk" />
+  <meta property="og:title" content="Modern Desk — 一个可以探索的个人数字空间" />
+  <meta property="og:description" content="以 3D 书房为入口，探索项目、文章与持续构建的数字内容。" />
+  <meta name="theme-color" content="#111513" />
+  <title>Modern Desk — 一个可以探索的个人数字空间</title>
+  <script>
+    (() => {
+      const query = new URLSearchParams(window.location.search);
+      const variant = query.get("screen") || "article";
+      const knownCameras = ["atmosphere", "readable", "overview"];
+      const isValidPose = (pose) => {
+        if (!pose || pose.version !== 1 || typeof pose.cameraId !== "string" ||
+            !knownCameras.includes(pose.cameraId)) return false;
+        const vector = (value) => value && Number.isFinite(value.x) &&
+          Number.isFinite(value.y) && Number.isFinite(value.z);
+        return vector(pose.position) && vector(pose.target) &&
+          Number.isFinite(pose.fov) && pose.fov >= 5 && pose.fov <= 120 &&
+          Number.isFinite(pose.aspect) && pose.aspect >= 0.1 && pose.aspect <= 10;
+      };
+
+      let sharedCamera = null;
+      try {
+        const shared = JSON.parse(query.get("view") || "null");
+        if (shared && shared.version === 1 && isValidPose(shared.cameraPose) &&
+            (shared.phase === "day" || shared.phase === "night")) {
+          sharedCamera = shared.cameraPose.cameraId;
+        }
+      } catch {
+        // Invalid shared-view data falls back to the regular startup state.
+      }
+
+      // Match the module's strict same-tab return rules before first paint.
+      // main.ts consumes this envelope later; this early read must not remove it.
+      let returnedCamera = null;
+      try {
+        const navigation = performance.getEntriesByType("navigation")[0];
+        const navigationType = navigation?.type ||
+          (performance.navigation?.type === 2 ? "back_forward" : "navigate");
+        if (navigationType === "back_forward") {
+          const raw = sessionStorage.getItem("modern-desk:home-return:v1");
+          const saved = raw ? JSON.parse(raw) : null;
+          const page = window.location.pathname + window.location.search;
+          const now = Date.now();
+          if (saved && saved.version === 1 && saved.page === page &&
+              Number.isFinite(saved.savedAt) && saved.savedAt <= now &&
+              now - saved.savedAt <= 2 * 60 * 60 * 1000 &&
+              saved.payload?.version === 1 && isValidPose(saved.payload.cameraPose)) {
+            returnedCamera = saved.payload.cameraPose.cameraId;
+          }
+        }
+      } catch {
+        // Storage can be disabled or contain malformed data; use URL defaults.
+      }
+
+      const camera = sharedCamera || returnedCamera || query.get("cam") || "atmosphere";
+      document.documentElement.dataset.interfaceMode =
+        variant === "article" && camera === "readable" ? "reading" : "exploration";
+    })();
+  </script>
+  <style>:root{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;font-family:Inter,Segoe UI,Microsoft YaHei,system-ui,sans-serif}*{box-sizing:border-box}html,body{background:#0b0d10;width:100%;height:100dvh;min-height:100dvh;margin:0;overflow:hidden}#gl{z-index:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;width:100%;height:100%;display:block;position:fixed;inset:0}.site-chrome{z-index:10;pointer-events:none;color:#f0eee6;position:fixed;inset:0}.site-header{top:max(18px, env(safe-area-inset-top));left:max(22px, env(safe-area-inset-left));right:max(22px, env(safe-area-inset-right));-webkit-backdrop-filter:blur(15px);backdrop-filter:blur(15px);background:#1115139e;border:1px solid #f0eee626;border-radius:13px;justify-content:space-between;align-items:center;gap:24px;min-height:52px;padding:8px 14px 8px 18px;display:flex;position:absolute;box-shadow:0 8px 32px #0000001f}.brand{color:#f3f0e7;pointer-events:auto;align-items:center;gap:11px;text-decoration:none;display:inline-flex}.brand-mark{background:#c9ad82;border-radius:50%;width:9px;height:9px;box-shadow:0 0 14px #c9ad8273}.brand-name{letter-spacing:.19em;font-size:12px;font-weight:750}.brand-caption{color:#aeb4a9;letter-spacing:.04em;margin-left:2px;font-size:11px}.site-nav{align-items:center;gap:clamp(12px,2.4vw,28px);display:flex}.site-nav a{color:#d5d7ce;pointer-events:auto;font-size:13px;text-decoration:none;transition:color .16s}.site-nav a:hover{color:#fff}.help-menu{pointer-events:auto;flex:none;position:relative}.help-menu summary{color:#d5d7ce;cursor:pointer;-webkit-user-select:none;user-select:none;border:1px solid #dccdb43d;border-radius:8px;justify-content:center;align-items:center;min-height:36px;padding:0 11px;font-size:12px;list-style:none;display:inline-flex}.help-menu summary::-webkit-details-marker{display:none}.help-menu summary:after{content:"+";color:#c7ad86;margin-left:8px;font-size:15px}.help-menu[open] summary:after{content:"−"}.help-menu summary:hover{color:#fff;background:#ffffff0f}.help-menu summary:focus-visible{outline-offset:4px;outline:2px solid #d9bd91}.help-panel{z-index:12;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:#c4c8bd;background:#111513f0;border:1px solid #f0eee629;border-radius:12px;width:min(310px,100vw - 28px);padding:15px 17px;font-size:12px;line-height:1.75;position:absolute;top:calc(100% + 10px);right:0;box-shadow:0 14px 36px #0000004d}.help-panel h2{color:#f2f0e9;margin:0 0 8px;font-size:13px;font-weight:650}.help-panel ul{margin:0;padding-left:18px}.help-panel li+li{margin-top:5px}.help-panel strong{color:#e9e1d2;font-weight:600}.help-panel kbd{color:#f2f0e9;font:inherit;border:1px solid #f0eee633;border-radius:4px;padding:1px 5px}.site-nav a:focus-visible,.home-actions a:focus-visible,.home-actions button:focus-visible,.brand:focus-visible{outline-offset:4px;border-radius:3px;outline:2px solid #d9bd91}.home-intro{left:max(env(safe-area-inset-left), clamp(22px,4vw,64px));bottom:max(env(safe-area-inset-bottom), clamp(22px,5vh,52px));-webkit-backdrop-filter:blur(17px);backdrop-filter:blur(17px);background:linear-gradient(135deg,#131916d6,#141817ad);border:1px solid #f0eee629;border-radius:16px;width:min(450px,100vw - 44px);padding:23px 25px 21px;position:absolute;box-shadow:0 18px 54px #0003}.eyebrow{color:#c7ad86;letter-spacing:.18em;margin:0 0 9px;font-size:10px;font-weight:700}.home-intro h1{color:#f2f0e9;letter-spacing:-.025em;margin:0 0 10px;font-size:clamp(20px,2.6vw,27px);font-weight:620;line-height:1.35}.home-intro p{color:#c4c8bd;max-width:390px;margin:0;font-size:13px;line-height:1.8}.home-actions{flex-wrap:wrap;gap:10px;margin-top:16px;display:flex}.home-actions a,.home-actions button{color:#e9e1d2;min-height:34px;font:inherit;pointer-events:auto;cursor:pointer;background:#ffffff09;border:1px solid #dccdb44d;border-radius:8px;justify-content:center;align-items:center;padding:0 12px;font-size:12px;text-decoration:none;display:inline-flex}.home-actions button[data-share-view]{color:#e9e1d2b8;background:0 0;border-color:#0000;min-height:34px;padding:0 8px}.home-actions button[data-share-view]:hover{color:#f4ead8;background:#ffffff0f}.home-actions button:disabled{opacity:.55;cursor:wait}.share-view-status{color:#c4c8bd;flex-basis:100%;min-height:1.35em;font-size:11px;line-height:1.35}.home-actions a:first-child{background:#b7946629;border-color:#d3b58aa6}.home-actions a:hover{background:#ffffff1a}.skip-link{z-index:20;color:#161a17;pointer-events:auto;background:#f0eee6;border-radius:8px;padding:10px 14px;position:fixed;top:-60px;left:12px}.skip-link:focus{top:12px}.header-actions{pointer-events:auto;align-items:center;gap:9px;display:inline-flex}.ui-collapse-toggle,.ui-restore{color:#d5d7ce;min-height:34px;font:inherit;cursor:pointer;pointer-events:auto;background:#ffffff09;border:1px solid #dccdb43d;border-radius:8px;justify-content:center;align-items:center;padding:0 11px;font-size:12px;display:inline-flex}.ui-collapse-toggle:hover,.ui-restore:hover{color:#fff;background:#ffffff17}.ui-collapse-toggle:focus-visible,.ui-restore:focus-visible{outline-offset:3px;outline:2px solid #d9bd91}.ui-restore{top:max(14px, env(safe-area-inset-top));right:max(14px, env(safe-area-inset-right));z-index:30;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);background:#111513d1;border-color:#dccdb461;min-height:38px;padding:0 13px;display:none;position:fixed;box-shadow:0 6px 22px #00000038}html[data-ui-collapsed=true] .site-header,html[data-ui-collapsed=true] .home-intro,html[data-ui-collapsed=true] [data-article-reading-controls],html[data-ui-collapsed=true] [data-article-navigation],html[data-ui-collapsed=true] [data-desk-hint],html[data-ui-collapsed=true] [data-object-hint],html[data-ui-collapsed=true] [data-article-link-hint],html[data-ui-collapsed=true] [data-article-link-list]{visibility:hidden!important;pointer-events:none!important}html[data-ui-collapsed=true] .ui-restore{display:inline-flex}html[data-ui-collapsed=true] .ui-collapse-toggle{display:none}.site-chrome,[data-article-reading-controls],[data-article-navigation]{transition:opacity .32s,visibility linear}html[data-ui-idle=true] .site-chrome,html[data-ui-idle=true] [data-article-reading-controls],html[data-ui-idle=true] [data-article-navigation]{opacity:0;visibility:hidden;transition:opacity .32s,visibility 0s linear .32s;pointer-events:none!important}html[data-ui-idle=true] .ui-restore{opacity:.58}.ui-restore{transition:opacity .2s,background .2s}.ui-restore:hover,.ui-restore:focus-visible{opacity:1!important}[data-desk-hint],[data-object-hint],[data-article-link-hint],[data-article-link-list]{transition:opacity .32s}html[data-ui-idle=true] [data-desk-hint],html[data-ui-idle=true] [data-object-hint],html[data-ui-idle=true] [data-article-link-hint],html[data-ui-idle=true] [data-article-link-list]{opacity:0!important;pointer-events:none!important}html[data-interface-mode=reading] .home-intro,html[data-interface-mode=focus] .home-intro,html:not([data-interface-mode=reading]) [data-article-reading-controls],html:not([data-interface-mode=reading]) [data-article-navigation]{display:none!important}html[data-interface-mode=reading] .site-header{top:max(16px, env(safe-area-inset-top));left:max(18px, env(safe-area-inset-left));background:#1115137a;border-color:#f0eee61a;justify-content:flex-start;gap:16px;width:max-content;max-width:calc(100vw - 36px);min-height:42px;padding:7px 12px 7px 14px;right:auto;box-shadow:0 5px 18px #0000001f}html[data-interface-mode=reading] .site-nav{display:none}@media (width<=640px){.site-header{top:max(10px, env(safe-area-inset-top));left:max(10px, env(safe-area-inset-left));right:max(10px, env(safe-area-inset-right));grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand actions""nav nav";align-items:center;gap:4px 8px;padding:8px 10px;display:grid}.brand{grid-area:brand;gap:7px;min-width:0}.brand-mark{flex:0 0 8px;width:8px;height:8px}.brand-name{letter-spacing:.14em;white-space:nowrap;font-size:10px}.brand-caption{display:none}.site-nav{grid-area:nav;justify-content:space-between;gap:3px;width:100%;min-width:0}.header-actions{grid-area:actions;justify-content:flex-end;gap:5px;width:auto}.help-menu summary{white-space:nowrap;min-height:44px;padding:0 8px;font-size:11px}.ui-collapse-toggle,.ui-restore{white-space:nowrap;min-width:44px;min-height:44px;padding:0 9px}.site-nav a{justify-content:center;align-items:center;min-height:44px;padding:0 3px;font-size:12px;display:inline-flex}.home-intro{left:max(10px, env(safe-area-inset-left));right:max(10px, env(safe-area-inset-right));bottom:max(10px, env(safe-area-inset-bottom));overscroll-behavior:contain;width:auto;max-height:min(42dvh,300px);padding:15px 16px 14px;overflow-y:auto}.home-intro h1{font-size:20px}.home-intro p{font-size:12px;line-height:1.65}.home-actions{margin-top:11px}.home-actions a,.home-actions button{min-height:44px;padding:0 14px}}@media (pointer:coarse){.help-menu summary{min-height:44px}.ui-collapse-toggle,.ui-restore{min-width:44px;min-height:44px}.site-nav a{min-height:44px}}@media (height<=560px) and (width>=641px){.home-intro{padding:14px 18px;bottom:14px}.home-intro p{line-height:1.55}.home-actions{margin-top:9px}}@media (prefers-reduced-motion:reduce){*,:before,:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}</style>
+  <script type="module" crossorigin src="/modern-desk-site/assets/index-kGv1vhRJ.js"></script>
+  <link rel="modulepreload" crossorigin href="/modern-desk-site/assets/three.core-DRrK9ZV0.js">
+  <link rel="modulepreload" crossorigin href="/modern-desk-site/assets/three.module-D9fcrJim.js">
+  <link rel="modulepreload" crossorigin href="/modern-desk-site/assets/screen-CUZvKgll.js">
+  <link rel="modulepreload" crossorigin href="/modern-desk-site/assets/layout-CKFuTnLH.js">
+  <link rel="modulepreload" crossorigin href="/modern-desk-site/assets/RoundedBoxGeometry-BCFFQ-gv.js">
+  <link rel="canonical" href="https://seanye.github.io/modern-desk-site/" />
+</head>
+<body>
+  <a class="skip-link" href="#primary-nav">跳过 3D 场景，前往网站导航</a>
+  <canvas id="gl" aria-label="可交互的 3D 书房场景"></canvas>
+  <div class="site-chrome">
+    <header class="site-header">
+      <a class="brand" href="/modern-desk-site/" aria-label="Modern Desk 首页">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">MODERN DESK</span>
+        <span class="brand-caption">个人数字空间</span>
+      </a>
+      <nav class="site-nav" id="primary-nav" aria-label="主导航">
+        <a href="/modern-desk-site/">空间首页</a>
+        <a href="/modern-desk-site/about/">关于</a>
+        <a href="/modern-desk-site/articles/">文章</a>
+        <a href="/modern-desk-site/projects/">项目</a>
+      </nav>
+      <div class="header-actions">
+        <details class="help-menu">
+        <summary aria-label="打开操作说明">操作说明</summary>
+        <section class="help-panel" aria-label="书房操作说明">
+          <h2>容易忽略的操作</h2>
+          <ul>
+            <li><strong>返回：</strong>聚焦物件后，点击场景空白处退回上一个视角；按 <kbd>Esc</kbd> 回到主视角。</li>
+            <li><strong>昼夜：</strong>点击台灯切换昼夜环境；台灯自身的亮灭状态独立。</li>
+            <li><strong>键盘快捷键：</strong><kbd>1</kbd> 氛围视角、<kbd>2</kbd> 俯览、<kbd>3</kbd> 阅读视角、<kbd>Home</kbd> 主视角、<kbd>Esc</kbd> 返回主视角。</li>
+          </ul>
+          </section>
+        </details>
+        <button class="ui-collapse-toggle" type="button" data-ui-collapse aria-label="收起导航和辅助界面">收起界面</button>
+      </div>
+    </header>
+    <main class="home-intro">
+      <p class="eyebrow">AN INTERACTIVE PERSONAL SPACE</p>
+      <h1>一间可以探索的 3D 书房</h1>
+      <p>这里收纳持续构建的项目、技术文章与思考。拖动场景环视书房，点击物件靠近查看；也可以直接使用顶部导航。</p>
+      <div class="home-actions">
+        <a href="/modern-desk-site/articles/">浏览文章</a>
+        <a href="/modern-desk-site/projects/">查看项目</a>
+        <button type="button" data-share-view>分享当前视角</button>
+        <span class="share-view-status" data-share-view-status role="status" aria-live="polite"></span>
+      </div>
+    </main>
+  </div>
+  <noscript>
+    <div style="position:fixed;inset:0;z-index:30;padding:24px;background:#111513;color:#f0eee6;font:16px/1.7 system-ui,sans-serif">
+      Modern Desk 的 3D 场景需要 JavaScript。你仍可以直接阅读<a href="/modern-desk-site/articles/" style="color:#d9bd91">文章</a>或查看<a href="/modern-desk-site/projects/" style="color:#d9bd91">项目</a>。
+    </div>
+  </noscript>
+  <button class="ui-restore" type="button" data-ui-restore aria-label="展开导航和辅助界面" aria-expanded="false">展开界面</button>
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const collapse = document.querySelector("[data-ui-collapse]");
+      const restore = document.querySelector("[data-ui-restore]");
+      if (!collapse || !restore) return;
+      const setCollapsed = (collapsed) => {
+        root.dataset.uiCollapsed = String(collapsed);
+        collapse.setAttribute("aria-expanded", String(!collapsed));
+        restore.setAttribute("aria-expanded", String(!collapsed));
+      };
+      let idleTimer = 0;
+      const idleDelay = 4200;
+      const scheduleIdle = () => {
+        window.clearTimeout(idleTimer);
+        idleTimer = window.setTimeout(() => {
+          const focusedControl = document.activeElement?.matches?.(":focus-visible");
+          if (focusedControl) {
+            scheduleIdle();
+            return;
+          }
+          root.dataset.uiIdle = "true";
+        }, idleDelay);
+      };
+      const wakeInterface = () => {
+        root.dataset.uiIdle = "false";
+        scheduleIdle();
+      };
+      collapse.addEventListener("click", () => {
+        setCollapsed(true);
+        wakeInterface();
+        restore.focus({ preventScroll: true });
+      });
+      restore.addEventListener("click", () => {
+        setCollapsed(false);
+        wakeInterface();
+        collapse.focus({ preventScroll: true });
+      });
+      for (const eventName of ["pointermove", "pointerdown", "keydown", "touchstart", "wheel"]) {
+        window.addEventListener(eventName, wakeInterface, { passive: true });
+      }
+      document.addEventListener("focusin", wakeInterface);
+      document.addEventListener("focusout", scheduleIdle);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          window.clearTimeout(idleTimer);
+          root.dataset.uiIdle = "true";
+        } else {
+          wakeInterface();
+        }
+      });
+      scheduleIdle();
+    })();
+  </script>
+</body>
+</html>

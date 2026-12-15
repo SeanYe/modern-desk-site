@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://seanye.github.io/modern-desk-site/sitemap.xml

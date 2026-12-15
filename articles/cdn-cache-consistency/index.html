@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="/modern-desk-site/favicon.svg" />
+<meta name="description" content="从多层缓存失效链路出发，分析版本栅栏、原子状态更新、旧回源结果保护、并发回源合并与离线节点恢复。" />
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="Modern Desk" />
+<meta property="og:title" content="CDN 缓存一致性：从失效通知到版本收敛 · Modern Desk" />
+<meta property="og:description" content="从多层缓存失效链路出发，分析版本栅栏、原子状态更新、旧回源结果保护、并发回源合并与离线节点恢复。" />
+<link rel="canonical" href="https://seanye.github.io/modern-desk-site/articles/cdn-cache-consistency/" /><meta property="og:url" content="https://seanye.github.io/modern-desk-site/articles/cdn-cache-consistency/" />
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"CDN 缓存一致性：从失效通知到版本收敛","description":"从多层缓存失效链路出发，分析版本栅栏、原子状态更新、旧回源结果保护、并发回源合并与离线节点恢复。","author":{"@type":"Person","name":"SeanYe"},"datePublished":"2026-12-13","inLanguage":"zh-CN","@id":"https://seanye.github.io/modern-desk-site/articles/cdn-cache-consistency/#article","url":"https://seanye.github.io/modern-desk-site/articles/cdn-cache-consistency/","mainEntityOfPage":{"@type":"WebPage","@id":"https://seanye.github.io/modern-desk-site/articles/cdn-cache-consistency/"}},{"@type":"BreadcrumbList","@id":"https://seanye.github.io/modern-desk-site/articles/cdn-cache-consistency/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://seanye.github.io/modern-desk-site/"},{"@type":"ListItem","position":2,"name":"文章","item":"https://seanye.github.io/modern-desk-site/articles/"},{"@type":"ListItem","position":3,"name":"CDN 缓存一致性：从失效通知到版本收敛","item":"https://seanye.github.io/modern-desk-site/articles/cdn-cache-consistency/"}]}]}</script>
+<title>CDN 缓存一致性：从失效通知到版本收敛 · Modern Desk</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;background:#111513;color:#edece5;font-synthesis:none;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}
+body{margin:0;min-width:320px;background:radial-gradient(ellipse at 15% 0%,rgba(103,119,102,.16),transparent 42%),#111513;color:#edece5}
+a{color:inherit}
+a:focus-visible{outline:2px solid #d6b98a;outline-offset:4px;border-radius:3px}
+.site-shell{width:min(1040px,calc(100% - 40px));margin:0 auto;padding:28px 0 56px}
+.site-header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:10px 0 26px;border-bottom:1px solid rgba(237,236,229,.12)}
+.brand{font-size:13px;font-weight:750;letter-spacing:.18em;text-decoration:none}
+.site-nav{display:flex;flex-wrap:wrap;gap:22px}
+.site-nav a{font-size:13px;color:#c3c6bd;text-decoration:none}
+.site-nav a:hover{color:#fff}
+main{padding-top:42px}
+.eyebrow{margin:0 0 12px;color:#b8a486;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:650;line-height:1.16;letter-spacing:-.035em}
+.lead{max-width:720px;margin:0;color:#bec3b9;font-size:16px;line-height:1.85}
+.profile-copy{max-width:760px;margin-top:24px;color:#c6cbc2;font-size:16px;line-height:1.9}
+.profile-bio{margin:0 0 14px}
+.profile-links{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:22px}
+.profile-links h2{width:100%;margin:0;color:#b8a486;font-size:12px;font-weight:700;letter-spacing:.12em}
+.profile-links .back-link{margin-top:0}
+.page-list{display:grid;gap:14px;margin-top:30px}
+.list-card{display:block;padding:22px 24px;border:1px solid rgba(237,236,229,.12);border-radius:15px;background:rgba(255,255,255,.035);text-decoration:none;transition:border-color .18s,background .18s}
+.list-card:hover{border-color:rgba(214,185,138,.52);background:rgba(255,255,255,.06)}
+.list-card h2{margin:0 0 8px;font-size:21px;font-weight:620}
+.list-card p{margin:0;color:#b9beb5;line-height:1.75}
+.meta{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px;color:#aaa99f;font-size:12px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+.tag{padding:5px 9px;border:1px solid rgba(237,236,229,.14);border-radius:99px;color:#c7c8be;font-size:11px}
+.category-nav{display:flex;flex-wrap:wrap;gap:9px;margin:26px 0 8px}
+.category-nav a{padding:8px 12px;border:1px solid rgba(237,236,229,.16);border-radius:99px;color:#d4c3a6;font-size:13px;text-decoration:none}
+.category-nav a:hover{border-color:rgba(214,185,138,.6);background:rgba(255,255,255,.05)}
+.category-section{margin-top:34px;scroll-margin-top:20px}
+.category-section h2{margin:0 0 6px;font-size:20px;font-weight:620}
+.category-description{margin:0;color:#aeb4aa;font-size:13px;line-height:1.7}
+.article-layout{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:24px;align-items:start}
+.article-paper{min-width:0;padding:clamp(22px,4vw,44px);border-radius:18px;background:#f1eee6;color:#292b28;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.article-paper h1{font-size:clamp(27px,4vw,40px);line-height:1.28;color:#242723}
+.article-paper .meta{color:#74766e}
+.article-body{font-size:16px;line-height:1.9;overflow-wrap:anywhere}
+.article-body h2{margin:2.1em 0 .7em;font-size:23px;line-height:1.4}
+.article-body h3{margin:1.8em 0 .55em;font-size:18px;line-height:1.5}
+.article-body p{margin:0 0 1.15em}
+.article-body ul,.article-body ol{padding-left:1.5em;margin:0 0 1.2em}
+.article-body li{padding-left:.2em;margin:.35em 0}
+.article-body blockquote{margin:1.4em 0;padding:4px 0 4px 18px;border-left:3px solid #b69d78;color:#5a5d55}
+.article-body pre{overflow-x:auto;padding:16px 18px;border-radius:10px;background:#252a28;color:#e7e8e1;font:13px/1.7 Consolas,Monaco,monospace}
+.article-body code{padding:.12em .32em;border-radius:4px;background:rgba(38,44,40,.09);font: .9em Consolas,Monaco,monospace}
+.article-body pre code{padding:0;background:none}
+.article-body a{color:#69583f;text-decoration-thickness:1px;text-underline-offset:3px}
+.article-body hr{height:1px;margin:2em 0;border:0;background:#d8d4ca}
+.article-navigation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:30px}
+.article-navigation a{display:block;min-width:0;padding:16px 18px;border:1px solid rgba(237,236,229,.13);border-radius:12px;background:rgba(255,255,255,.025);text-decoration:none}
+.article-navigation a:hover{border-color:rgba(214,185,138,.5);background:rgba(255,255,255,.05)}
+.article-navigation .direction{display:block;margin-bottom:8px;color:#b8a486;font-size:11px;letter-spacing:.08em}
+.article-navigation strong{display:block;color:#e5e5dc;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.related-articles{margin-top:30px;padding-top:22px;border-top:1px solid rgba(237,236,229,.12)}
+.related-articles h2{margin:0 0 14px;font-size:16px;font-weight:620}
+.related-articles .page-list{margin-top:0;gap:10px}
+.related-articles .list-card{padding:16px 18px}
+.related-articles .list-card h3{margin:0 0 6px;font-size:15px;font-weight:600}
+@media(max-width:520px){.article-navigation{grid-template-columns:1fr}}
+.toc{position:sticky;top:24px;padding:18px;border:1px solid rgba(237,236,229,.12);border-radius:13px}
+.toc h2{margin:0 0 12px;font-size:12px;color:#c6b08c;letter-spacing:.12em}
+.toc ol{margin:0;padding-left:18px}
+.toc li{margin:8px 0;color:#92988d;font-size:12px;line-height:1.5}
+.toc a{color:#c5c9bf;text-decoration:none}
+.toc a:hover{color:#fff}
+.back-link{display:inline-block;margin-top:22px;color:#d1b58c;font-size:13px;text-decoration:none}
+.page-footer{margin-top:46px;padding-top:18px;border-top:1px solid rgba(237,236,229,.12);color:#858b80;font-size:12px}
+.empty-state{padding:24px;border:1px dashed rgba(237,236,229,.22);border-radius:14px;color:#b9beb5;line-height:1.8}
+@media(max-width:760px){.site-shell{width:min(100% - 28px,680px);padding-top:18px}.site-header{align-items:flex-start;flex-direction:column;gap:14px}.site-nav{gap:16px}main{padding-top:30px}.article-layout{grid-template-columns:1fr}.toc{position:static;grid-row:1}.article-paper{padding:22px 19px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="site-shell">
+<header class="site-header">
+    <a class="brand" href="/modern-desk-site/" aria-label="Modern Desk 首页">MODERN DESK</a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="/modern-desk-site/" >空间首页</a>
+      <a href="/modern-desk-site/about/">关于</a>
+      <a href="/modern-desk-site/articles/">文章</a>
+      <a href="/modern-desk-site/projects/">项目</a>
+    </nav>
+  </header>
+<main><p class="eyebrow">ARTICLE</p>
+<div class="article-layout">
+<article class="article-paper">
+<h1>CDN 缓存一致性：从失效通知到版本收敛</h1>
+<div class="meta"><time datetime="2026-12-13">2026.12.13</time></div>
+<div class="article-body">
+<p>CDN 缓存的难点，并不只是把内容放到离用户更近的节点。真正棘手的是：当源站内容发生变化时，如何让分布在不同层级、不同机器上的缓存逐步收敛到同一个有效版本。</p>
+<p>一次缓存更新通常跨越控制面、消息分发、边缘节点和源站回源链路。网络延迟、消息重试、节点离线和并发请求都会让“通知已经发出”与“所有节点已经生效”成为两件不同的事。</p>
+<p>本文从多层 CDN 缓存管理中的常见工程问题出发，梳理版本化失效、乱序保护、并发回源和节点重试的设计方法。为保护业务信息，文中不包含具体客户、内部系统名称、部署拓扑或可识别的业务数据；同时会明确区分基础链路与进一步增强的一致性设计。</p>
+<h2 id="1-先区分控制面成功和缓存生效">1. 先区分控制面成功和缓存生效</h2>
+<p>一个典型的多层缓存更新流程可以抽象为：</p>
+<p>~~~~text发布请求| v控制面校验并生成更新任务| v父级节点 / 区域层分发| v边缘节点接收并执行失效| v边缘节点异步上报处理版本| v控制面汇总状态并判断是否收敛~~~~</p>
+<p>这里至少存在三个不同的状态：</p>
+<ul><li><strong>任务已创建</strong>：控制面接受了更新请求。</li><li><strong>任务已分发</strong>：更新通知已经进入下游分发链路。</li><li><strong>节点已生效</strong>：目标节点已经处理对应版本，并反馈了可验证的结果。</li></ul>
+<p>如果把前两个状态直接当成第三个状态，控制台就可能显示“成功”，但部分边缘节点仍在提供旧缓存。</p>
+<p>因此，状态模型应该围绕节点实际处理到的版本构建，而不是只围绕消息是否发送成功构建。</p>
+<h2 id="2-用单调递增版本表达更新顺序">2. 用单调递增版本表达更新顺序</h2>
+<p>仅靠时间戳或消息到达顺序，很难可靠表达缓存更新的先后关系。分布式链路中的消息可能延迟、重复，也可能乱序到达。</p>
+<p>更稳妥的方式是为同一缓存对象或发布范围分配单调递增的版本号：</p>
+<ul><li>发布内容变更时生成新版本，例如 v42。</li><li>失效通知携带目标版本。</li><li>节点记录自己已经处理的最高版本。</li><li>节点只接受高于当前版本的更新，旧版本不能覆盖新版本。</li></ul>
+<p>判断逻辑可以简化为：</p>
+<p>~~~~text if incoming_version &gt; applied_version: apply_invalidation() applied_version = incoming_version else: ignore_as_stale() ~~~~</p>
+<p>这类版本栅栏（version fence）把“谁先到达”改成“谁代表更新的状态”。即使 v42 先于 v41 到达，后续到达的 v41 也不能让节点回退。</p>
+<p>版本的作用域需要提前定义清楚：它究竟对应单个 URL、缓存标签、目录、站点，还是一次批量发布任务。作用域过大，会产生不必要的串行和冲突；作用域过小，则会增加版本管理与状态存储成本。</p>
+<h2 id="3-让版本检查与状态变更保持原子性">3. 让版本检查与状态变更保持原子性</h2>
+<p>仅仅在应用代码里先读取版本、再比较、最后写入，仍然存在并发竞态：</p>
+<ol><li>请求 A 读取到当前版本 v40。</li><li>请求 B 也读取到 v40。</li><li>B 写入 v42。</li><li>A 随后写入 v41，导致状态回退。</li></ol>
+<p>因此，比较和更新必须作为一个原子操作完成。若使用 Redis 保存节点或对象的已应用版本，可以通过 Lua 脚本把读取、比较和写入放在同一个原子执行单元中。</p>
+<p>~~~~lua local current = tonumber(redis.call(&quot;GET&quot;, KEYS1 or &quot;0&quot;) local incoming = tonumber(ARGV1</p>
+<p>if incoming &gt; current then redis.call(&quot;SET&quot;, KEYS1 return 1 -- accepted as the latest target version end</p>
+<p>return 0 -- duplicate or stale notification ~~~~</p>
+<p>这段逻辑只原子地登记“当前应该追到的最新目标版本”，并没有把节点的 applied_version 标记为已完成，也不等同于完整的缓存失效实现。节点仍需执行失效动作；只有在动作成功后，才能单独推进已应用版本。真实系统还需要定义目标版本与已应用版本的存储、版本键生命周期、过期策略、执行失败处理，以及节点重启后的恢复方式。</p>
+<p>尤其要注意：不能在实际失效动作尚未可靠完成时，就无条件把版本标记为已应用。目标状态登记与副作用执行之间需要明确的恢复协议，例如任务状态机、可重试操作或持久化执行记录。</p>
+<h2 id="4-处理乱序失效和旧回源结果覆盖">4. 处理乱序失效和旧回源结果覆盖</h2>
+<p>缓存一致性不仅发生在失效通知阶段，也发生在回源阶段。</p>
+<p>考虑这样的时序：</p>
+<ol><li>节点缓存的是旧内容。</li><li>旧请求开始回源，但响应较慢。</li><li>新版本发布，节点执行缓存失效。</li><li>新请求回源并拿到新内容。</li><li>早先启动的旧回源请求最后返回。</li></ol>
+<p>如果旧回源结果不受保护，它可能重新写入缓存，把刚刚更新的内容覆盖掉。此时即使失效通知本身处理正确，缓存仍然可能回退。</p>
+<p>一种设计方向是让回源请求携带发起时观察到的版本，并在写缓存前再次校验版本栅栏。只有当请求版本仍然有效时，才允许写入；如果期间已经出现更新版本，就丢弃旧回源结果或重新获取最新内容。</p>
+<p>这说明缓存写入也需要一致性约束。只保护 PURGE / INVALIDATE 消息，而不保护回源写入，并不能完整解决旧数据复活问题。</p>
+<h2 id="5-用-singleflight-控制并发回源">5. 用 singleflight 控制并发回源</h2>
+<p>热点缓存失效后，大量请求可能同时发现缓存未命中，并一起访问源站。这会形成缓存击穿，把一次正常的内容更新放大成源站流量尖峰。</p>
+<p>在单进程内，可以用 singleflight 一类机制合并相同 key 的并发回源：同一时刻只有一个请求执行实际回源，其他请求等待并共享结果。</p>
+<p>但要明确它的边界：</p>
+<ul><li>进程内 singleflight 只能合并同一进程的请求。</li><li>多实例部署时，每个实例仍可能各自发起一次回源。</li><li>跨节点互斥需要额外协调机制，但分布式锁也会引入租约、超时、锁持有者失联和错误释放等问题。</li></ul>
+<p>因此，不应为了“全局只回源一次”盲目引入分布式锁。应先判断回源放大是否真实存在，再结合热点程度、源站承载能力和可接受的重复回源量选择方案。局部合并、请求限流、短暂 stale-while-revalidate 和源站保护通常可以组合使用。</p>
+<h2 id="6-节点离线时-重试必须围绕目标版本">6. 节点离线时，重试必须围绕目标版本</h2>
+<p>边缘节点可能暂时离线，也可能在更新过程中重启。一次广播并不能保证所有节点都收到通知。</p>
+<p>更可靠的模型是让节点能够知道自己应该追到哪个目标版本，并在恢复后继续处理：</p>
+<ul><li>控制面保留目标版本和任务状态。</li><li>节点恢复连接后，比较本地已应用版本与目标版本。</li><li>落后的节点重新拉取或接收尚未完成的任务。</li><li>节点完成处理后上报实际应用版本。</li><li>控制面根据版本差距判断是否收敛，超时则保留失败或待重试状态。</li></ul>
+<p>重试需要具备幂等性。重复处理同一个版本不应造成错误副作用；旧版本重试也不能覆盖新版本。对于长期离线节点，还需要定义任务保留期限、全量状态校准方式和人工补偿入口。</p>
+<h2 id="7-用可观测状态定义-完成">7. 用可观测状态定义“完成”</h2>
+<p>如果只有一个全局的成功 / 失败字段，排查问题时很难区分是分发失败、节点未响应，还是节点执行失败。</p>
+<p>更有用的观测维度包括：</p>
+<ul><li>目标版本与节点已应用版本。</li><li>节点最后一次上报时间。</li><li>各层级待处理、处理中、成功和失败的数量。</li><li>从任务创建到节点达到目标版本的耗时分布。</li><li>重试次数、持续失败节点和回源流量变化。</li></ul>
+<p>对于一个发布任务，可以把“收敛”定义为：在约定的目标节点集合内，节点上报的已应用版本达到或超过目标版本。超出等待窗口仍未达到目标版本的节点，应继续显示为未收敛，而不是被全局成功状态掩盖。</p>
+<p>这比单纯记录消息发送成功更接近用户真正关心的结果：内容更新后，目标边缘节点是否已经不再提供旧版本。</p>
+<h2 id="8-设计时需要明确的取舍">8. 设计时需要明确的取舍</h2>
+<p>这些机制并不是越多越好。落地前至少要回答几个问题：</p>
+<p>| 设计点 | 需要明确的问题 | | --- | --- | | 版本作用域 | 版本对应 URL、缓存标签，还是发布任务？ | | 原子性 | 版本比较和状态更新是否原子？失效副作用失败如何恢复？ | | 回源保护 | 旧回源结果是否可能覆盖新版本？ | | 并发合并 | 单进程合并是否足够，是否真的需要跨实例协调？ | | 节点恢复 | 离线节点如何发现目标版本并补齐任务？ | | 完成定义 | 是消息发送成功，还是目标节点实际达到目标版本？ |</p>
+<p>工程上的关键不是选择某一个流行组件，而是把状态、顺序、幂等和恢复路径定义清楚。Redis Lua、消息队列、singleflight 都只是实现手段，不能替代一致性模型本身。</p>
+<h2 id="结语">结语</h2>
+<p>CDN 缓存更新是一条跨越多个节点和异步环节的分布式状态传播链路。真正需要保证的，不是某条失效消息“发出去过”，而是旧版本不会重新覆盖新版本，失败节点能够恢复，系统也能观测到最终收敛状态。</p>
+<p>从版本栅栏、原子状态更新，到回源写入保护、并发合并和离线补偿，这些设计共同构成了缓存一致性的工程闭环。</p>
+<p>本文讨论的是可用于分析和改进多层缓存系统的通用设计模式。具体系统是否采用其中某项机制，需要结合实际实现、故障模型和一致性要求验证；不能把设计建议误写成已经上线的能力。</p></div>
+<nav class="article-navigation" aria-label="文章前后导航"><a href="/modern-desk-site/articles/first-post/">
+        <span class="direction">NEWER ARTICLE</span><strong>较新文章：Three.js 个人数字空间：让 3D 体验与内容访问共存</strong>
+      </a><a href="/modern-desk-site/articles/go-runtime-scheduler/">
+        <span class="direction">OLDER ARTICLE</span><strong>较早文章：Go 高并发调度：GMP、Netpoller 与调度延迟排查</strong>
+      </a></nav>
+
+<a class="back-link" href="/modern-desk-site/articles/">← 所有文章</a>
+</article>
+<nav class="toc" aria-label="文章目录"><h2>ON THIS PAGE</h2><ol><li style="margin-left:0"><a href="#1-先区分控制面成功和缓存生效">1. 先区分控制面成功和缓存生效</a></li><li style="margin-left:0"><a href="#2-用单调递增版本表达更新顺序">2. 用单调递增版本表达更新顺序</a></li><li style="margin-left:0"><a href="#3-让版本检查与状态变更保持原子性">3. 让版本检查与状态变更保持原子性</a></li><li style="margin-left:0"><a href="#4-处理乱序失效和旧回源结果覆盖">4. 处理乱序失效和旧回源结果覆盖</a></li><li style="margin-left:0"><a href="#5-用-singleflight-控制并发回源">5. 用 singleflight 控制并发回源</a></li><li style="margin-left:0"><a href="#6-节点离线时-重试必须围绕目标版本">6. 节点离线时，重试必须围绕目标版本</a></li><li style="margin-left:0"><a href="#7-用可观测状态定义-完成">7. 用可观测状态定义“完成”</a></li><li style="margin-left:0"><a href="#8-设计时需要明确的取舍">8. 设计时需要明确的取舍</a></li><li style="margin-left:0"><a href="#结语">结语</a></li></ol></nav>
+</div></main>
+<footer class="page-footer">Modern Desk · 一个可以探索的个人数字空间</footer>
+</div>
+<script>
+(function () {
+  document.addEventListener("click", function (event) {
+    var target = event.target;
+    if (!(target instanceof Element)) return;
+    var link = target.closest("a.back-link");
+    if (!link || link.target === "_blank") return;
+    try {
+      var destination = new URL(link.href, window.location.href);
+      var previous = new URL(document.referrer);
+      if (
+        destination.origin === window.location.origin &&
+        previous.origin === window.location.origin &&
+        previous.pathname.replace(/\/+$/, "/") === destination.pathname.replace(/\/+$/, "/")
+      ) {
+        event.preventDefault();
+        window.history.back();
+      }
+    } catch (_) {
+      /* Keep the ordinary href fallback when browser history is unavailable. */
+    }
+  });
+})();
+</script>
+</body>
+</html>

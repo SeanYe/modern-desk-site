@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="/modern-desk-site/favicon.svg" />
+<meta name="description" content="从内容与场景解耦、Markdown 双轨渲染、静态页面生成到 WebGL 降级，梳理 Modern Desk 如何兼顾 3D 探索体验与普通网页的可访问性。" />
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="Modern Desk" />
+<meta property="og:title" content="Three.js 个人数字空间：让 3D 体验与内容访问共存 · Modern Desk" />
+<meta property="og:description" content="从内容与场景解耦、Markdown 双轨渲染、静态页面生成到 WebGL 降级，梳理 Modern Desk 如何兼顾 3D 探索体验与普通网页的可访问性。" />
+<link rel="canonical" href="https://seanye.github.io/modern-desk-site/articles/first-post/" /><meta property="og:url" content="https://seanye.github.io/modern-desk-site/articles/first-post/" />
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Three.js 个人数字空间：让 3D 体验与内容访问共存","description":"从内容与场景解耦、Markdown 双轨渲染、静态页面生成到 WebGL 降级，梳理 Modern Desk 如何兼顾 3D 探索体验与普通网页的可访问性。","author":{"@type":"Person","name":"SeanYe"},"datePublished":"2026-12-13","inLanguage":"zh-CN","@id":"https://seanye.github.io/modern-desk-site/articles/first-post/#article","url":"https://seanye.github.io/modern-desk-site/articles/first-post/","mainEntityOfPage":{"@type":"WebPage","@id":"https://seanye.github.io/modern-desk-site/articles/first-post/"}},{"@type":"BreadcrumbList","@id":"https://seanye.github.io/modern-desk-site/articles/first-post/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://seanye.github.io/modern-desk-site/"},{"@type":"ListItem","position":2,"name":"文章","item":"https://seanye.github.io/modern-desk-site/articles/"},{"@type":"ListItem","position":3,"name":"Three.js 个人数字空间：让 3D 体验与内容访问共存","item":"https://seanye.github.io/modern-desk-site/articles/first-post/"}]}]}</script>
+<title>Three.js 个人数字空间：让 3D 体验与内容访问共存 · Modern Desk</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;background:#111513;color:#edece5;font-synthesis:none;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}
+body{margin:0;min-width:320px;background:radial-gradient(ellipse at 15% 0%,rgba(103,119,102,.16),transparent 42%),#111513;color:#edece5}
+a{color:inherit}
+a:focus-visible{outline:2px solid #d6b98a;outline-offset:4px;border-radius:3px}
+.site-shell{width:min(1040px,calc(100% - 40px));margin:0 auto;padding:28px 0 56px}
+.site-header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:10px 0 26px;border-bottom:1px solid rgba(237,236,229,.12)}
+.brand{font-size:13px;font-weight:750;letter-spacing:.18em;text-decoration:none}
+.site-nav{display:flex;flex-wrap:wrap;gap:22px}
+.site-nav a{font-size:13px;color:#c3c6bd;text-decoration:none}
+.site-nav a:hover{color:#fff}
+main{padding-top:42px}
+.eyebrow{margin:0 0 12px;color:#b8a486;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:650;line-height:1.16;letter-spacing:-.035em}
+.lead{max-width:720px;margin:0;color:#bec3b9;font-size:16px;line-height:1.85}
+.profile-copy{max-width:760px;margin-top:24px;color:#c6cbc2;font-size:16px;line-height:1.9}
+.profile-bio{margin:0 0 14px}
+.profile-links{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:22px}
+.profile-links h2{width:100%;margin:0;color:#b8a486;font-size:12px;font-weight:700;letter-spacing:.12em}
+.profile-links .back-link{margin-top:0}
+.page-list{display:grid;gap:14px;margin-top:30px}
+.list-card{display:block;padding:22px 24px;border:1px solid rgba(237,236,229,.12);border-radius:15px;background:rgba(255,255,255,.035);text-decoration:none;transition:border-color .18s,background .18s}
+.list-card:hover{border-color:rgba(214,185,138,.52);background:rgba(255,255,255,.06)}
+.list-card h2{margin:0 0 8px;font-size:21px;font-weight:620}
+.list-card p{margin:0;color:#b9beb5;line-height:1.75}
+.meta{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px;color:#aaa99f;font-size:12px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+.tag{padding:5px 9px;border:1px solid rgba(237,236,229,.14);border-radius:99px;color:#c7c8be;font-size:11px}
+.category-nav{display:flex;flex-wrap:wrap;gap:9px;margin:26px 0 8px}
+.category-nav a{padding:8px 12px;border:1px solid rgba(237,236,229,.16);border-radius:99px;color:#d4c3a6;font-size:13px;text-decoration:none}
+.category-nav a:hover{border-color:rgba(214,185,138,.6);background:rgba(255,255,255,.05)}
+.category-section{margin-top:34px;scroll-margin-top:20px}
+.category-section h2{margin:0 0 6px;font-size:20px;font-weight:620}
+.category-description{margin:0;color:#aeb4aa;font-size:13px;line-height:1.7}
+.article-layout{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:24px;align-items:start}
+.article-paper{min-width:0;padding:clamp(22px,4vw,44px);border-radius:18px;background:#f1eee6;color:#292b28;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.article-paper h1{font-size:clamp(27px,4vw,40px);line-height:1.28;color:#242723}
+.article-paper .meta{color:#74766e}
+.article-body{font-size:16px;line-height:1.9;overflow-wrap:anywhere}
+.article-body h2{margin:2.1em 0 .7em;font-size:23px;line-height:1.4}
+.article-body h3{margin:1.8em 0 .55em;font-size:18px;line-height:1.5}
+.article-body p{margin:0 0 1.15em}
+.article-body ul,.article-body ol{padding-left:1.5em;margin:0 0 1.2em}
+.article-body li{padding-left:.2em;margin:.35em 0}
+.article-body blockquote{margin:1.4em 0;padding:4px 0 4px 18px;border-left:3px solid #b69d78;color:#5a5d55}
+.article-body pre{overflow-x:auto;padding:16px 18px;border-radius:10px;background:#252a28;color:#e7e8e1;font:13px/1.7 Consolas,Monaco,monospace}
+.article-body code{padding:.12em .32em;border-radius:4px;background:rgba(38,44,40,.09);font: .9em Consolas,Monaco,monospace}
+.article-body pre code{padding:0;background:none}
+.article-body a{color:#69583f;text-decoration-thickness:1px;text-underline-offset:3px}
+.article-body hr{height:1px;margin:2em 0;border:0;background:#d8d4ca}
+.article-navigation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:30px}
+.article-navigation a{display:block;min-width:0;padding:16px 18px;border:1px solid rgba(237,236,229,.13);border-radius:12px;background:rgba(255,255,255,.025);text-decoration:none}
+.article-navigation a:hover{border-color:rgba(214,185,138,.5);background:rgba(255,255,255,.05)}
+.article-navigation .direction{display:block;margin-bottom:8px;color:#b8a486;font-size:11px;letter-spacing:.08em}
+.article-navigation strong{display:block;color:#e5e5dc;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.related-articles{margin-top:30px;padding-top:22px;border-top:1px solid rgba(237,236,229,.12)}
+.related-articles h2{margin:0 0 14px;font-size:16px;font-weight:620}
+.related-articles .page-list{margin-top:0;gap:10px}
+.related-articles .list-card{padding:16px 18px}
+.related-articles .list-card h3{margin:0 0 6px;font-size:15px;font-weight:600}
+@media(max-width:520px){.article-navigation{grid-template-columns:1fr}}
+.toc{position:sticky;top:24px;padding:18px;border:1px solid rgba(237,236,229,.12);border-radius:13px}
+.toc h2{margin:0 0 12px;font-size:12px;color:#c6b08c;letter-spacing:.12em}
+.toc ol{margin:0;padding-left:18px}
+.toc li{margin:8px 0;color:#92988d;font-size:12px;line-height:1.5}
+.toc a{color:#c5c9bf;text-decoration:none}
+.toc a:hover{color:#fff}
+.back-link{display:inline-block;margin-top:22px;color:#d1b58c;font-size:13px;text-decoration:none}
+.page-footer{margin-top:46px;padding-top:18px;border-top:1px solid rgba(237,236,229,.12);color:#858b80;font-size:12px}
+.empty-state{padding:24px;border:1px dashed rgba(237,236,229,.22);border-radius:14px;color:#b9beb5;line-height:1.8}
+@media(max-width:760px){.site-shell{width:min(100% - 28px,680px);padding-top:18px}.site-header{align-items:flex-start;flex-direction:column;gap:14px}.site-nav{gap:16px}main{padding-top:30px}.article-layout{grid-template-columns:1fr}.toc{position:static;grid-row:1}.article-paper{padding:22px 19px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="site-shell">
+<header class="site-header">
+    <a class="brand" href="/modern-desk-site/" aria-label="Modern Desk 首页">MODERN DESK</a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="/modern-desk-site/" >空间首页</a>
+      <a href="/modern-desk-site/about/">关于</a>
+      <a href="/modern-desk-site/articles/">文章</a>
+      <a href="/modern-desk-site/projects/">项目</a>
+    </nav>
+  </header>
+<main><p class="eyebrow">ARTICLE</p>
+<div class="article-layout">
+<article class="article-paper">
+<h1>Three.js 个人数字空间：让 3D 体验与内容访问共存</h1>
+<div class="meta"><time datetime="2026-12-13">2026.12.13</time></div>
+<div class="article-body">
+<p>一个 3D 书房可以让个人网站变得更有辨识度，但“能进入场景”不等于“能顺畅地获取内容”。</p>
+<p>如果文章只存在于 WebGL 画布里，访客就必须先加载 3D、理解场景操作，再找到对应物件才能开始阅读。单篇文章也不天然拥有独立地址；在不支持 WebGL 的设备或浏览器里，内容入口还可能一起消失。</p>
+<p>Modern Desk 的设计目标因此不只是搭建一个 3D 房间，而是让空间体验与常规网站能力并存：<strong>3D 负责探索和第一印象，标准网页负责稳定地访问、阅读与分享。</strong></p>
+<h2 id="1-先明确边界-3d-是入口-不是门槛">1. 先明确边界：3D 是入口，不是门槛</h2>
+<p>项目把访客体验拆成两条互补路径。</p>
+<ul><li><strong>空间路径</strong>：从 3D 书房进入，通过显示器、笔记本、书架和纸本等物件探索不同内容。</li><li><strong>网页路径</strong>：通过普通导航直接打开 About、文章列表、文章详情、项目列表和项目详情。</li></ul>
+<p>两条路径不维护两份内容。它们都来自同一份 <code>SpaceManifest</code> 和 Markdown 源文件。3D 场景不再承担唯一的内容访问职责，访客不必先学会如何旋转相机或聚焦物件，才能读到重要信息。</p>
+<p>这也决定了产品的一个取舍：先确保每一份内容都有清晰、可直达的网页地址，再让 3D 场景提供更有趣的探索方式。视觉交互可以增加体验，但不能成为阅读的前置条件。</p>
+<h2 id="2-用内容模型隔离场景实现">2. 用内容模型隔离场景实现</h2>
+<p>如果在每个 Three.js 物件里直接写文章标题、项目描述和链接，内容调整就会不断侵入场景代码。Modern Desk 把内容和展示拆成几个层次：</p>
+<ol><li><strong>内容源</strong>：文章正文保存在 Markdown；个人资料、项目元数据和内容绑定关系放在 TypeScript Manifest。</li><li><strong>数据层</strong>：<code>StaticContentProvider</code> 加载并校验 <code>SpaceManifest</code>，检查必填字段、唯一 ID 和内容引用。</li><li><strong>Presenter 层</strong>：把 Profile、Article、Project 等领域数据转换成显示器、笔记本和纸本需要的 ViewModel。</li><li><strong>展示层</strong>：Three.js 场景负责物件、相机和交互；文章内容层负责解析、排版和绘制。</li></ol>
+<p>数据流可以概括为：</p>
+<pre><code class="language-text">Markdown + SpaceManifest
+          |
+          v
+ StaticContentProvider
+          |
+          v
+    SpaceManifest
+          |
+          v
+      Presenter
+     /         \
+    v           v
+3D 场景      静态网页
+物件视图     HTML 页面</code></pre>
+<p>这里最重要的不是层数，而是职责边界：场景物件消费 ViewModel，不直接依赖某篇 Markdown 文件；内容关联由 Manifest 中的 ID 和 bindings 管理。更换文章或调整项目描述时，不需要修改模型几何和材质代码。</p>
+<p>目前只实现静态内容 Provider。没有为了未来可能出现的多用户场景，提前引入数据库、账号、租户或复杂依赖注入体系。</p>
+<h2 id="3-同一份-markdown-服务两种阅读界面">3. 同一份 Markdown，服务两种阅读界面</h2>
+<p>3D 显示器和普通文章页面的呈现方式不同，但不应该各自维护一套文章内容和解析规则。</p>
+<h3 id="3-1-3d-显示器-markdown-到-canvas">3.1 3D 显示器：Markdown 到 Canvas</h3>
+<p>现有阅读链路保持三个独立步骤：</p>
+<ul><li><code>parseArticle</code>：把 Markdown 转成标题、段落、列表、引用和代码块等结构。</li><li><code>layoutArticle</code>：根据视口尺寸和字体度量计算换行、位置、块高度与滚动范围。</li><li><code>renderArticle</code>：把排版结果绘制到 Canvas，并按滚动偏移裁剪到可视区域。</li></ul>
+<p>这种拆分让解析、排版和绘制可以分别测试。排版层还处理中文与英文混排、窄画布留白、长代码行折行等阅读问题；链接的点击区域也需要与实际绘制位置保持一致。</p>
+<h3 id="3-2-普通文章页-markdown-到语义化-html">3.2 普通文章页：Markdown 到语义化 HTML</h3>
+<p>静态页面生成器复用同一个 Markdown parser，把文章转换为标准 HTML。文章标题、正文标题层级、段落、列表、引用和代码块都成为真实 DOM，而不是一张图片或一个 Canvas。</p>
+<p>这样做带来几个直接好处：</p>
+<ul><li>每篇文章有独立 URL，可以直接收藏、分享和刷新。</li><li>浏览器可以按普通网页方式选择和复制正文。</li><li>页面不需要初始化 Three.js，阅读不依赖 WebGL。</li><li>搜索引擎可以读取构建后 HTML 中的正文内容，为索引提供基础。</li></ul>
+<p>需要区分的是：生成语义化 HTML 是搜索可发现性的技术基础，不代表搜索引擎已经收录，也不代表流量会自动产生。</p>
+<h2 id="4-在构建阶段生成独立页面">4. 在构建阶段生成独立页面</h2>
+<p>Modern Desk 仍然是静态网站，不需要为每次访问启动服务端渲染进程。</p>
+<p>生产构建大致分为两步：</p>
+<ol><li>Vite 先构建 3D 首页和前端资源。</li><li>构建脚本通过 Vite 的 SSR 模块加载能力读取 Manifest 和静态页面生成器，再把独立 HTML 写入 <code>dist/</code>。</li></ol>
+<p>当前生成的内容路由包括：</p>
+<ul><li><code>/about/</code></li><li><code>/articles/</code> 和 <code>/articles/&lt;id&gt;/</code></li><li><code>/projects/</code> 和 <code>/projects/&lt;id&gt;/</code></li></ul>
+<p>部署到 GitHub Pages 项目站点时，可以通过 <code>VITE_BASE_PATH</code> 设置路径前缀。配置真实的 <code>VITE_SITE_URL</code> 后，构建过程还会生成 canonical 地址、<code>sitemap.xml</code> 和带 Sitemap 地址的 <code>robots.txt</code>。</p>
+<p>这种方式的特点是：内容在构建时转换，访客拿到的是已经生成好的静态文件；不需要在浏览器访问时调用内容 API，也不需要额外部署数据库。</p>
+<h2 id="5-降级和安全不能留到最后">5. 降级和安全不能留到最后</h2>
+<p>沉浸式体验依赖浏览器图形能力，但内容网站不能把 WebGL 当成唯一的可用性保障。</p>
+<p>当浏览器无法创建 WebGL2 上下文时，Modern Desk 会显示可读的降级面板，并保留文章、项目和首页入口。访客仍然可以继续浏览独立静态页面，而不是只看到一块空白画布。</p>
+<p>静态内容也有明确的安全边界：</p>
+<ul><li>Markdown 转 HTML 时，对文本和代码内容进行 HTML 转义，不把任意 HTML 当作可信输入。</li><li>外部链接经过协议校验；打开新窗口时使用安全的 <code>rel</code> 属性。</li><li>Manifest 中的公开资源会随站点一起发布，不能把静态文件目录当成私有存储。</li><li>仓库地址、个人链接和资料只有在确认允许公开后才加入内容源。</li></ul>
+<p>静态部署减少了服务端维护成本，但也意味着所有被构建进站点的内容都应按公开信息处理。</p>
+<h2 id="6-如何验证这类架构">6. 如何验证这类架构</h2>
+<p>这类项目不能只靠“浏览器能打开”作为验收标准。不同层需要不同的验证方式：</p>
+<ul><li><strong>数据层</strong>：检查必填字段、重复 ID、失效引用和不安全 URL。</li><li><strong>内容层</strong>：测试 Markdown 解析、中文换行、代码块高度、滚动边界和链接命中。</li><li><strong>静态页面</strong>：验证路由生成、深层页面路径、canonical 配置和不可信内容转义。</li><li><strong>工程构建</strong>：运行 TypeScript 检查、自动化测试和生产构建。</li><li><strong>真实体验</strong>：在浏览器中检查 3D 场景可读性、不同视口构图、触屏操作和实际部署后的深层链接。</li></ul>
+<p>自动化测试通过只能说明已覆盖的逻辑满足断言，不能替代人工视觉验收或真实设备测试。Modern Desk 目前已建立基础测试和静态构建流程，浏览器视觉、移动设备实机及正式部署仍需单独验收。</p>
+<h2 id="7-当前方案的适用范围">7. 当前方案的适用范围</h2>
+<p>这套设计适合内容规模可控、由单一所有者维护、希望保留 3D 交互但又需要标准网页访问能力的个人网站。</p>
+<p>它不是多用户内容平台，也不是在线 CMS。当前没有登录、在线上传、权限系统或数据库；文章和项目通过仓库中的内容文件维护。现阶段实际公开内容仍然有限，后续应优先增加真实、有持续价值的文章和项目案例，而不是继续堆叠与内容无关的交互。</p>
+<p><strong>最终原则很简单：让 3D 增加探索的乐趣，让普通网页保障内容的可用性。两者共享内容源，但不互相绑架。</strong></p></div>
+<nav class="article-navigation" aria-label="文章前后导航"><a href="/modern-desk-site/articles/cdn-cache-consistency/">
+        <span class="direction">OLDER ARTICLE</span><strong>较早文章：CDN 缓存一致性：从失效通知到版本收敛</strong>
+      </a></nav>
+
+<a class="back-link" href="/modern-desk-site/articles/">← 所有文章</a>
+</article>
+<nav class="toc" aria-label="文章目录"><h2>ON THIS PAGE</h2><ol><li style="margin-left:0"><a href="#1-先明确边界-3d-是入口-不是门槛">1. 先明确边界：3D 是入口，不是门槛</a></li><li style="margin-left:0"><a href="#2-用内容模型隔离场景实现">2. 用内容模型隔离场景实现</a></li><li style="margin-left:0"><a href="#3-同一份-markdown-服务两种阅读界面">3. 同一份 Markdown，服务两种阅读界面</a></li><li style="margin-left:10px"><a href="#3-1-3d-显示器-markdown-到-canvas">3.1 3D 显示器：Markdown 到 Canvas</a></li><li style="margin-left:10px"><a href="#3-2-普通文章页-markdown-到语义化-html">3.2 普通文章页：Markdown 到语义化 HTML</a></li><li style="margin-left:0"><a href="#4-在构建阶段生成独立页面">4. 在构建阶段生成独立页面</a></li><li style="margin-left:0"><a href="#5-降级和安全不能留到最后">5. 降级和安全不能留到最后</a></li><li style="margin-left:0"><a href="#6-如何验证这类架构">6. 如何验证这类架构</a></li><li style="margin-left:0"><a href="#7-当前方案的适用范围">7. 当前方案的适用范围</a></li></ol></nav>
+</div></main>
+<footer class="page-footer">Modern Desk · 一个可以探索的个人数字空间</footer>
+</div>
+<script>
+(function () {
+  document.addEventListener("click", function (event) {
+    var target = event.target;
+    if (!(target instanceof Element)) return;
+    var link = target.closest("a.back-link");
+    if (!link || link.target === "_blank") return;
+    try {
+      var destination = new URL(link.href, window.location.href);
+      var previous = new URL(document.referrer);
+      if (
+        destination.origin === window.location.origin &&
+        previous.origin === window.location.origin &&
+        previous.pathname.replace(/\/+$/, "/") === destination.pathname.replace(/\/+$/, "/")
+      ) {
+        event.preventDefault();
+        window.history.back();
+      }
+    } catch (_) {
+      /* Keep the ordinary href fallback when browser history is unavailable. */
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="/modern-desk-site/favicon.svg" />
+<meta name="description" content="从 G、M、P 的职责边界出发，解释网络 I/O 与系统调用阻塞的不同调度路径，并用 pprof 和 trace 分析高并发服务中的调度等待。" />
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="Modern Desk" />
+<meta property="og:title" content="Go 高并发调度：GMP、Netpoller 与调度延迟排查 · Modern Desk" />
+<meta property="og:description" content="从 G、M、P 的职责边界出发，解释网络 I/O 与系统调用阻塞的不同调度路径，并用 pprof 和 trace 分析高并发服务中的调度等待。" />
+<link rel="canonical" href="https://seanye.github.io/modern-desk-site/articles/go-runtime-scheduler/" /><meta property="og:url" content="https://seanye.github.io/modern-desk-site/articles/go-runtime-scheduler/" />
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Go 高并发调度：GMP、Netpoller 与调度延迟排查","description":"从 G、M、P 的职责边界出发，解释网络 I/O 与系统调用阻塞的不同调度路径，并用 pprof 和 trace 分析高并发服务中的调度等待。","author":{"@type":"Person","name":"SeanYe"},"datePublished":"2026-12-13","inLanguage":"zh-CN","@id":"https://seanye.github.io/modern-desk-site/articles/go-runtime-scheduler/#article","url":"https://seanye.github.io/modern-desk-site/articles/go-runtime-scheduler/","mainEntityOfPage":{"@type":"WebPage","@id":"https://seanye.github.io/modern-desk-site/articles/go-runtime-scheduler/"}},{"@type":"BreadcrumbList","@id":"https://seanye.github.io/modern-desk-site/articles/go-runtime-scheduler/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://seanye.github.io/modern-desk-site/"},{"@type":"ListItem","position":2,"name":"文章","item":"https://seanye.github.io/modern-desk-site/articles/"},{"@type":"ListItem","position":3,"name":"Go 高并发调度：GMP、Netpoller 与调度延迟排查","item":"https://seanye.github.io/modern-desk-site/articles/go-runtime-scheduler/"}]}]}</script>
+<title>Go 高并发调度：GMP、Netpoller 与调度延迟排查 · Modern Desk</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;background:#111513;color:#edece5;font-synthesis:none;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}
+body{margin:0;min-width:320px;background:radial-gradient(ellipse at 15% 0%,rgba(103,119,102,.16),transparent 42%),#111513;color:#edece5}
+a{color:inherit}
+a:focus-visible{outline:2px solid #d6b98a;outline-offset:4px;border-radius:3px}
+.site-shell{width:min(1040px,calc(100% - 40px));margin:0 auto;padding:28px 0 56px}
+.site-header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:10px 0 26px;border-bottom:1px solid rgba(237,236,229,.12)}
+.brand{font-size:13px;font-weight:750;letter-spacing:.18em;text-decoration:none}
+.site-nav{display:flex;flex-wrap:wrap;gap:22px}
+.site-nav a{font-size:13px;color:#c3c6bd;text-decoration:none}
+.site-nav a:hover{color:#fff}
+main{padding-top:42px}
+.eyebrow{margin:0 0 12px;color:#b8a486;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:650;line-height:1.16;letter-spacing:-.035em}
+.lead{max-width:720px;margin:0;color:#bec3b9;font-size:16px;line-height:1.85}
+.profile-copy{max-width:760px;margin-top:24px;color:#c6cbc2;font-size:16px;line-height:1.9}
+.profile-bio{margin:0 0 14px}
+.profile-links{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:22px}
+.profile-links h2{width:100%;margin:0;color:#b8a486;font-size:12px;font-weight:700;letter-spacing:.12em}
+.profile-links .back-link{margin-top:0}
+.page-list{display:grid;gap:14px;margin-top:30px}
+.list-card{display:block;padding:22px 24px;border:1px solid rgba(237,236,229,.12);border-radius:15px;background:rgba(255,255,255,.035);text-decoration:none;transition:border-color .18s,background .18s}
+.list-card:hover{border-color:rgba(214,185,138,.52);background:rgba(255,255,255,.06)}
+.list-card h2{margin:0 0 8px;font-size:21px;font-weight:620}
+.list-card p{margin:0;color:#b9beb5;line-height:1.75}
+.meta{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px;color:#aaa99f;font-size:12px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+.tag{padding:5px 9px;border:1px solid rgba(237,236,229,.14);border-radius:99px;color:#c7c8be;font-size:11px}
+.category-nav{display:flex;flex-wrap:wrap;gap:9px;margin:26px 0 8px}
+.category-nav a{padding:8px 12px;border:1px solid rgba(237,236,229,.16);border-radius:99px;color:#d4c3a6;font-size:13px;text-decoration:none}
+.category-nav a:hover{border-color:rgba(214,185,138,.6);background:rgba(255,255,255,.05)}
+.category-section{margin-top:34px;scroll-margin-top:20px}
+.category-section h2{margin:0 0 6px;font-size:20px;font-weight:620}
+.category-description{margin:0;color:#aeb4aa;font-size:13px;line-height:1.7}
+.article-layout{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:24px;align-items:start}
+.article-paper{min-width:0;padding:clamp(22px,4vw,44px);border-radius:18px;background:#f1eee6;color:#292b28;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.article-paper h1{font-size:clamp(27px,4vw,40px);line-height:1.28;color:#242723}
+.article-paper .meta{color:#74766e}
+.article-body{font-size:16px;line-height:1.9;overflow-wrap:anywhere}
+.article-body h2{margin:2.1em 0 .7em;font-size:23px;line-height:1.4}
+.article-body h3{margin:1.8em 0 .55em;font-size:18px;line-height:1.5}
+.article-body p{margin:0 0 1.15em}
+.article-body ul,.article-body ol{padding-left:1.5em;margin:0 0 1.2em}
+.article-body li{padding-left:.2em;margin:.35em 0}
+.article-body blockquote{margin:1.4em 0;padding:4px 0 4px 18px;border-left:3px solid #b69d78;color:#5a5d55}
+.article-body pre{overflow-x:auto;padding:16px 18px;border-radius:10px;background:#252a28;color:#e7e8e1;font:13px/1.7 Consolas,Monaco,monospace}
+.article-body code{padding:.12em .32em;border-radius:4px;background:rgba(38,44,40,.09);font: .9em Consolas,Monaco,monospace}
+.article-body pre code{padding:0;background:none}
+.article-body a{color:#69583f;text-decoration-thickness:1px;text-underline-offset:3px}
+.article-body hr{height:1px;margin:2em 0;border:0;background:#d8d4ca}
+.article-navigation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:30px}
+.article-navigation a{display:block;min-width:0;padding:16px 18px;border:1px solid rgba(237,236,229,.13);border-radius:12px;background:rgba(255,255,255,.025);text-decoration:none}
+.article-navigation a:hover{border-color:rgba(214,185,138,.5);background:rgba(255,255,255,.05)}
+.article-navigation .direction{display:block;margin-bottom:8px;color:#b8a486;font-size:11px;letter-spacing:.08em}
+.article-navigation strong{display:block;color:#e5e5dc;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.related-articles{margin-top:30px;padding-top:22px;border-top:1px solid rgba(237,236,229,.12)}
+.related-articles h2{margin:0 0 14px;font-size:16px;font-weight:620}
+.related-articles .page-list{margin-top:0;gap:10px}
+.related-articles .list-card{padding:16px 18px}
+.related-articles .list-card h3{margin:0 0 6px;font-size:15px;font-weight:600}
+@media(max-width:520px){.article-navigation{grid-template-columns:1fr}}
+.toc{position:sticky;top:24px;padding:18px;border:1px solid rgba(237,236,229,.12);border-radius:13px}
+.toc h2{margin:0 0 12px;font-size:12px;color:#c6b08c;letter-spacing:.12em}
+.toc ol{margin:0;padding-left:18px}
+.toc li{margin:8px 0;color:#92988d;font-size:12px;line-height:1.5}
+.toc a{color:#c5c9bf;text-decoration:none}
+.toc a:hover{color:#fff}
+.back-link{display:inline-block;margin-top:22px;color:#d1b58c;font-size:13px;text-decoration:none}
+.page-footer{margin-top:46px;padding-top:18px;border-top:1px solid rgba(237,236,229,.12);color:#858b80;font-size:12px}
+.empty-state{padding:24px;border:1px dashed rgba(237,236,229,.22);border-radius:14px;color:#b9beb5;line-height:1.8}
+@media(max-width:760px){.site-shell{width:min(100% - 28px,680px);padding-top:18px}.site-header{align-items:flex-start;flex-direction:column;gap:14px}.site-nav{gap:16px}main{padding-top:30px}.article-layout{grid-template-columns:1fr}.toc{position:static;grid-row:1}.article-paper{padding:22px 19px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="site-shell">
+<header class="site-header">
+    <a class="brand" href="/modern-desk-site/" aria-label="Modern Desk 首页">MODERN DESK</a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="/modern-desk-site/" >空间首页</a>
+      <a href="/modern-desk-site/about/">关于</a>
+      <a href="/modern-desk-site/articles/">文章</a>
+      <a href="/modern-desk-site/projects/">项目</a>
+    </nav>
+  </header>
+<main><p class="eyebrow">ARTICLE</p>
+<div class="article-layout">
+<article class="article-paper">
+<h1>Go 高并发调度：GMP、Netpoller 与调度延迟排查</h1>
+<div class="meta"><time datetime="2026-12-13">2026.12.13</time></div>
+<div class="article-body">
+<p>Go 的 goroutine 很轻量，但“创建 goroutine 的成本低”不等于“并发没有成本”。当请求量上升、下游变慢或 CPU 资源受限时，真正决定服务表现的，是任务如何进入调度队列、何时获得执行机会，以及阻塞发生后运行时如何释放和重新分配执行资源。</p>
+<p>理解 Go 高并发，不能只记住 G、M、P 三个名词。更重要的是区分不同类型的等待：等待 channel、等待网络 I/O、执行阻塞系统调用，以及持续占用 CPU 的计算任务，它们对调度器的影响并不相同。</p>
+<p>本文从 Go Runtime 的调度模型出发，解释 GMP 与 Netpoller 的协作，再给出定位调度延迟的观测思路。GMP 和 Netpoller 属于 Go Runtime 的实现机制，具体调度路径会随 Go 版本演进；文中使用的是帮助理解的概念模型，不把内部实现描述成语言规范保证。</p>
+<h2 id="1-高并发不等于创建更多-goroutine">1. 高并发不等于创建更多 Goroutine</h2>
+<p>Goroutine 是 Go Runtime 管理的执行单元。它通常比一个独立的操作系统线程轻量，但仍然需要栈空间、调度元数据和业务资源。</p>
+<p>如果任务到达速度长期超过处理速度，无限制地启动 goroutine，只会把过载转化为更多等待任务：</p>
+<ul><li>goroutine 数量和栈内存持续增长；</li><li>大量任务等待锁、channel、网络或下游服务；</li><li>调度器需要管理更多可运行与等待状态；</li><li>队列等待时间和请求尾延迟上升；</li><li>下游恢复后，积压任务可能形成新的流量尖峰。</li></ul>
+<p>因此，GMP 解决的是 Go 代码如何被调度执行，不是业务系统可以无限接收任务的理由。服务仍然需要并发上限、有界队列、超时、取消和明确的过载策略。</p>
+<h2 id="2-g-m-p-分别承担什么职责">2. G、M、P 分别承担什么职责</h2>
+<ul><li><strong>G（Goroutine）</strong>：Go Runtime 管理的执行单元，保存 goroutine 的执行状态、栈和调度上下文。</li><li><strong>M（Machine）</strong>：操作系统线程，真正承载指令执行。</li><li><strong>P（Processor）</strong>：Runtime 的逻辑处理器资源，为执行 Go 代码提供调度资源和本地运行队列等状态。</li></ul>
+<p>可以把三者理解为：G 是等待执行的工作；M 是实际执行工作的线程；P 是 M 执行 Go 代码时需要持有的运行时资源。</p>
+<p>M 必须持有 P 才能执行普通 Go 代码。一个 P 在同一时刻只能被一个 M 持有，但 M 的数量不等于 P 的数量，G 的数量也不受 P 数量直接限制。</p>
+<h3 id="gomaxprocs-不是线程总数">GOMAXPROCS 不是线程总数</h3>
+<p>GOMAXPROCS 控制同时执行 Go 代码的 P 数量，也就是 Go 代码的并行执行上限。它不限制 goroutine 总数，也不等于进程拥有的 OS 线程总数。</p>
+<p>这几个量要分开看：</p>
+<ul><li><strong>并发（Concurrency）</strong>：多个任务在一段时间内交替推进。</li><li><strong>并行（Parallelism）</strong>：多个任务在同一时刻真正同时执行。</li><li><strong>Goroutine 数量</strong>：Runtime 管理的任务规模。</li><li><strong>GOMAXPROCS</strong>：同时执行 Go 代码的 P 数量。</li><li><strong>OS 线程数量</strong>：进程实际拥有的线程规模，还会受到系统调用、cgo 和 Runtime 管理策略影响。</li></ul>
+<p>因此，不能通过简单增加 goroutine 数量或 GOMAXPROCS，就推断吞吐一定会提高。CPU 配额、CPU throttling、任务粒度、锁竞争和下游等待都可能改变结果。排障时应先确认 Go 版本、GOMAXPROCS 的实际值和容器资源限制。</p>
+<h2 id="3-调度器如何找到下一个-g">3. 调度器如何找到下一个 G</h2>
+<p>Go 调度器会综合使用 P 的本地运行队列、全局运行队列、其他 P 的可运行任务，以及 Netpoller 返回的网络就绪任务。</p>
+<p>概念上可以这样理解：</p>
+<blockquote><p>可运行的 G 通常先由持有 P 的 M 从 P 的本地运行队列获取并执行。 当本地缺少可运行任务时，调度器还可能从全局运行队列获取任务、从其他 P 的本地队列窃取工作（Work Stealing），或消费 Netpoller 返回的网络就绪 G。</p></blockquote>
+<p>这些机制各自解决不同问题：</p>
+<ul><li><strong>本地运行队列</strong>：让常见调度路径尽量在 P 本地完成，减少共享队列竞争。</li><li><strong>全局运行队列</strong>：用于跨 P 协调和公平性补充。</li><li><strong>Work Stealing</strong>：某个 P 缺少工作时，可以从其他 P 的队列获取一部分任务，改善负载不均。</li><li><strong>Netpoller</strong>：提供网络 I/O 就绪事件，使等待中的 G 在条件满足后重新进入可运行调度路径。</li></ul>
+<p>这是一张概念图，不代表每次调度都严格按照固定顺序访问所有队列。Runtime 还会考虑 runnext、定时器、抢占、系统调用和网络轮询等因素，具体策略属于版本相关的实现细节。</p>
+<h2 id="4-不同类型的阻塞-调度器处理方式不同">4. 不同类型的阻塞，调度器处理方式不同</h2>
+<p>这是理解 GMP 最重要的部分之一。G 阻塞，并不总意味着 M 和 P 都要一起停下来。</p>
+<h3 id="4-1-等待-channel-或锁">4.1 等待 channel 或锁</h3>
+<p>当 G 因 channel、mutex 或其他同步原语进入等待状态时，Runtime 会将它从可运行路径中移出。持有 P 的 M 可以继续执行其他可运行的 G。</p>
+<p>当 channel 收发条件满足或锁可以获取时，等待中的 G 会被唤醒，重新变为 runnable，等待调度器分配执行机会。这也是为什么一个 goroutine 在等待 channel 时，通常不会长期独占一个 OS 线程。</p>
+<h3 id="4-2-等待网络-i-o-netpoller-参与">4.2 等待网络 I/O：Netpoller 参与</h3>
+<p>Go 的网络库通常会将受 Runtime 管理的网络 FD 与 Netpoller 配合。业务代码可以使用同步风格的 net.Conn.Read，但底层网络等待并不意味着必须让一个 goroutine 长期占用一个线程。</p>
+<p>以一次网络读取为例：</p>
+<ol><li>G 调用 Read。</li><li>如果 socket 当前可读，读取数据并返回。</li><li>如果暂时不可读，Runtime 挂起当前 G，并记录对应的网络等待状态。</li><li>操作系统的 poller 等待 FD 就绪事件。Linux 常见实现是 epoll，BSD/macOS 常见实现是 kqueue，Windows 使用 IOCP 等机制。</li><li>就绪事件到达后，Netpoller 向 Runtime 报告事件；Runtime 找到关联的 G，并让它重新具备运行条件。</li><li>G 在之后被调度时继续执行读取逻辑。</li></ol>
+<p>这里有两个职责边界：</p>
+<ul><li><strong>Netpoller 负责等待和报告 I/O 事件。</strong></li><li><strong>Scheduler 负责决定何时让对应的 G 获得执行机会。</strong></li></ul>
+<p>Netpoller 收到事件后不会直接执行 goroutine，也不是一个 goroutine 池。I/O 就绪也不保证一次 Read 就能读满应用层需要的数据，短读、错误和 TCP 消息边界仍然需要业务代码处理。</p>
+<p>此外，Netpoller 主要解决 Runtime 能够管理的网络 I/O 等待，不代表文件 I/O、任意系统调用、DNS 或 cgo 都会自动变成异步操作。</p>
+<h3 id="4-3-阻塞系统调用-m-与-p-可以分离">4.3 阻塞系统调用：M 与 P 可以分离</h3>
+<p>如果 G 执行了可能长时间阻塞的系统调用，承载它的 M 可能进入 syscall 状态。</p>
+<p>Runtime 可以在适当时机让 P 从这个 M 上脱离，再交给其他 M 执行可运行的 G。原系统调用返回后，原 M 不保证立即拿回原来的 P，需要按 Runtime 的调度规则重新获取执行资源。</p>
+<p>因此，不能把“系统调用阻塞”与“网络 poller 等待”混为一谈。两者都可能让 G 暂时无法继续，但底层等待方式和 M/P 的处理路径不同。长时间 cgo 调用也可能影响线程数量和调度，应当作为独立风险考虑。</p>
+<h2 id="5-cpu-密集型任务为什么会造成调度延迟">5. CPU 密集型任务为什么会造成调度延迟</h2>
+<p>网络等待通常可以通过 Netpoller 让出执行资源，但 CPU 密集型任务不同：如果 G 长时间持续运行、不主动让出控制权，就可能延迟其他 G 获得执行机会。</p>
+<p>Go Runtime 支持协作式与异步抢占机制，用于改善调度公平性，但这不意味着任意指令点都能无成本抢占，也不代表业务代码可以忽略任务粒度。</p>
+<p>遇到长时间计算、无界循环或单次处理任务过大时，应结合 CPU profile 和 execution trace 分析：</p>
+<ul><li>是否有少数函数长期消耗 CPU；</li><li>单个任务是否过大，导致其他任务等待；</li><li>是否存在锁竞争或临界区过长；</li><li>是否有系统调用或 cgo 阻塞；</li><li>CPU quota 是否导致容器被 throttling。</li></ul>
+<p>调度器可以帮助管理执行机会，但无法替代业务层的任务拆分和并发控制。</p>
+<h2 id="6-如何判断是-cpu-瓶颈-还是调度等待">6. 如何判断是 CPU 瓶颈，还是调度等待</h2>
+<p>不要看到 goroutine 数量上升就直接判断为调度器问题，也不要看到 p99 升高就直接调大 GOMAXPROCS。</p>
+<p>先在同一时间窗口观察这些信号：</p>
+<ul><li><strong>请求层</strong>：到达率、完成吞吐、错误率、p50/p99。</li><li><strong>CPU</strong>：使用率、容器 throttling、CPU profile。</li><li><strong>Scheduler</strong>：GOMAXPROCS、Runnable G、Running G 和调度等待。</li><li><strong>Goroutine</strong>：总量、主要阻塞栈，以及数量是否持续增长。</li><li><strong>同步原语</strong>：mutex / block profile、锁等待和 channel 堆积。</li><li><strong>下游依赖</strong>：RPC、数据库、缓存和连接池等待时间。</li><li><strong>GC</strong>：分配速率、GC CPU、堆大小与 GC 时间线。</li></ul>
+<p>几个典型现象可以帮助缩小范围：</p>
+<ul><li><strong>CPU 高、Runnable G 持续增长</strong>：检查 CPU 是否饱和、是否被容器限额 throttling，以及 CPU profile 中的热点。</li><li><strong>CPU 不高、Runnable G 却很多</strong>：结合 trace 检查 P 是否被长时间占用、系统调用/cgo、线程调度干扰和资源配置。</li><li><strong>G 数量持续增长</strong>：查看 goroutine profile、队列长度、Context 取消和退出路径，判断是否有任务堆积或 goroutine 泄漏。</li><li><strong>大量 G 等待锁或 channel</strong>：结合 mutex / block profile 定位竞争、慢消费者和队列设计问题。</li><li><strong>p99 与 GC CPU 同步升高</strong>：结合 heap、allocs profile 和 GC trace 检查分配速率与存活对象。</li></ul>
+<h3 id="pprof-与-trace-的分工">pprof 与 trace 的分工</h3>
+<p>pprof 更擅长回答“资源主要花在哪里”：</p>
+<ul><li>CPU profile：哪些函数消耗了 CPU；</li><li>heap / allocs profile：哪些对象存活或分配较多；</li><li>mutex profile：锁竞争集中在哪里；</li><li>block profile：goroutine 在同步原语上阻塞了多久。</li></ul>
+<p>runtime/trace 更擅长回答“事情按什么时间顺序发生”：</p>
+<ul><li>G 何时变为 runnable；</li><li>G 等待多久才真正开始运行；</li><li>P、M 和 G 在时间线上如何变化；</li><li>系统调用、网络等待、GC 与调度延迟是否重叠。</li></ul>
+<p>常用采集入口：</p>
+<ul><li><code>go tool pprof http://127.0.0.1:6060/debug/pprof/profile?seconds=30</code></li><li><code>go tool pprof http://127.0.0.1:6060/debug/pprof/goroutine</code></li><li><code>go tool trace trace.out</code></li></ul>
+<p>生产环境启用 pprof 端点时，应限制网络访问和权限，避免将诊断接口直接暴露给公网。Trace 文件也可能包含运行时和请求时序信息，应按诊断数据管理。</p>
+<h2 id="7-runtime-调度不能替代业务层的背压">7. Runtime 调度不能替代业务层的背压</h2>
+<p>即使 goroutine 很轻量，也不应让每个进入系统的请求都无条件创建 goroutine 并等待下游。</p>
+<p>一个高并发服务仍然需要：</p>
+<ul><li>有界队列：限制等待任务的规模；</li><li>并发闸门或 worker pool：限制同时执行的任务数量；</li><li>Context 和 deadline：让超时任务能够退出；</li><li>明确的队列满策略：阻塞、拒绝、降级或丢弃必须由业务语义决定；</li><li>可观测性：记录排队时间、执行时间、拒绝数和队列长度。</li></ul>
+<p>Worker 数量也不应机械等于 GOMAXPROCS。CPU 密集任务通常需要围绕可用并行度实验；I/O 密集任务可以允许更多在途工作，但仍受连接池、下游容量、内存和等待预算约束。</p>
+<p>如果队列无限增长，Runtime 依然会忠实地管理这些 goroutine，但它不会替业务决定哪些请求应该被拒绝，也不会自动消除过载。</p>
+<h2 id="结语">结语</h2>
+<p>理解 Go 高并发调度，核心不是背诵 G、M、P 的定义，而是识别任务处于什么状态，以及不同等待类型如何影响 G、M、P 的关系。</p>
+<ul><li>GMP 描述 Go 代码的调度资源与执行关系。</li><li>Netpoller 将网络 I/O 等待与 goroutine 的执行线程解耦。</li><li>阻塞系统调用可能触发 M 与 P 的分离和重新分配。</li><li>pprof 用于定位资源热点，trace 用于还原调度与等待时间线。</li><li>有界并发、超时和背压仍然是服务容量治理的责任。</li></ul>
+<p>真正的调优应从可观测证据出发：先定位 CPU、调度、锁、GC 还是下游等待，再用相同负载验证调整结果。不要把增加 goroutine、线程或 GOMAXPROCS 当成通用答案。</p></div>
+<nav class="article-navigation" aria-label="文章前后导航"><a href="/modern-desk-site/articles/cdn-cache-consistency/">
+        <span class="direction">NEWER ARTICLE</span><strong>较新文章：CDN 缓存一致性：从失效通知到版本收敛</strong>
+      </a></nav>
+
+<a class="back-link" href="/modern-desk-site/articles/">← 所有文章</a>
+</article>
+<nav class="toc" aria-label="文章目录"><h2>ON THIS PAGE</h2><ol><li style="margin-left:0"><a href="#1-高并发不等于创建更多-goroutine">1. 高并发不等于创建更多 Goroutine</a></li><li style="margin-left:0"><a href="#2-g-m-p-分别承担什么职责">2. G、M、P 分别承担什么职责</a></li><li style="margin-left:10px"><a href="#gomaxprocs-不是线程总数">GOMAXPROCS 不是线程总数</a></li><li style="margin-left:0"><a href="#3-调度器如何找到下一个-g">3. 调度器如何找到下一个 G</a></li><li style="margin-left:0"><a href="#4-不同类型的阻塞-调度器处理方式不同">4. 不同类型的阻塞，调度器处理方式不同</a></li><li style="margin-left:10px"><a href="#4-1-等待-channel-或锁">4.1 等待 channel 或锁</a></li><li style="margin-left:10px"><a href="#4-2-等待网络-i-o-netpoller-参与">4.2 等待网络 I/O：Netpoller 参与</a></li><li style="margin-left:10px"><a href="#4-3-阻塞系统调用-m-与-p-可以分离">4.3 阻塞系统调用：M 与 P 可以分离</a></li><li style="margin-left:0"><a href="#5-cpu-密集型任务为什么会造成调度延迟">5. CPU 密集型任务为什么会造成调度延迟</a></li><li style="margin-left:0"><a href="#6-如何判断是-cpu-瓶颈-还是调度等待">6. 如何判断是 CPU 瓶颈，还是调度等待</a></li><li style="margin-left:10px"><a href="#pprof-与-trace-的分工">pprof 与 trace 的分工</a></li><li style="margin-left:0"><a href="#7-runtime-调度不能替代业务层的背压">7. Runtime 调度不能替代业务层的背压</a></li><li style="margin-left:0"><a href="#结语">结语</a></li></ol></nav>
+</div></main>
+<footer class="page-footer">Modern Desk · 一个可以探索的个人数字空间</footer>
+</div>
+<script>
+(function () {
+  document.addEventListener("click", function (event) {
+    var target = event.target;
+    if (!(target instanceof Element)) return;
+    var link = target.closest("a.back-link");
+    if (!link || link.target === "_blank") return;
+    try {
+      var destination = new URL(link.href, window.location.href);
+      var previous = new URL(document.referrer);
+      if (
+        destination.origin === window.location.origin &&
+        previous.origin === window.location.origin &&
+        previous.pathname.replace(/\/+$/, "/") === destination.pathname.replace(/\/+$/, "/")
+      ) {
+        event.preventDefault();
+        window.history.back();
+      }
+    } catch (_) {
+      /* Keep the ordinary href fallback when browser history is unavailable. */
+    }
+  });
+})();
+</script>
+</body>
+</html>
