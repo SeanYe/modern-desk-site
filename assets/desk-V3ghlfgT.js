@@ -1,0 +1,1 @@
+export{t as DESK_CABLE_TRAY,n as DESK_CONTACT_SHADOW,r as DESK_FINISH,i as DESK_STRUCTURE,a as createDesk}from"./desk-GDYzzb2Z.js";

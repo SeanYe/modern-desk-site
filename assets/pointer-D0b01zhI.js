@@ -1,0 +1,1 @@
+export{t as PINCH_MAX_FOV,n as PINCH_MIN_FOV,r as fovForPinch,i as isAdditionalTouchPointer,a as isPrimaryButton,o as isPrimaryPointer,s as matchesActivePointer,c as pinchPanScale,l as pointerDistance}from"./pointer-BuMji-TX.js";

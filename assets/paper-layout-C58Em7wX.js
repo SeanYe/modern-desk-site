@@ -1,0 +1,1 @@
+export{t as PAPER_NOTEBOOK_LAYOUT,n as PAPER_STICKY_LAYOUT,r as footprintFitsSlot,i as rotatedRectHalfExtents}from"./paper-layout-B7ZDlqzB.js";

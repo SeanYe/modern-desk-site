@@ -4,15 +4,15 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="icon" href="/modern-desk-site/favicon.svg" />
-<meta name="description" content="Modern Desk 的文章与构建记录。" />
+<meta name="description" content="围绕 CDN 与分布式系统、Go 高并发和 3D/Web 工程的技术文章与实践记录。" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Modern Desk" />
 <meta property="og:title" content="文章 · Modern Desk" />
-<meta property="og:description" content="Modern Desk 的文章与构建记录。" />
+<meta property="og:description" content="围绕 CDN 与分布式系统、Go 高并发和 3D/Web 工程的技术文章与实践记录。" />
 <link rel="canonical" href="https://seanye.github.io/modern-desk-site/articles/" /><meta property="og:url" content="https://seanye.github.io/modern-desk-site/articles/" />
 
 <title>文章 · Modern Desk</title>
-<style>
+<style data-static-page-styles>
 :root{color-scheme:dark;font-family:Inter,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;background:#111513;color:#edece5;font-synthesis:none;text-rendering:optimizeLegibility}
 *{box-sizing:border-box}
 body{margin:0;min-width:320px;background:radial-gradient(ellipse at 15% 0%,rgba(103,119,102,.16),transparent 42%),#111513;color:#edece5}
@@ -33,11 +33,39 @@ h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:65
 .profile-links{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:22px}
 .profile-links h2{width:100%;margin:0;color:#b8a486;font-size:12px;font-weight:700;letter-spacing:.12em}
 .profile-links .back-link{margin-top:0}
+.profile-section{margin-top:38px}
+.profile-section>h2{margin:0 0 14px;font-size:20px;font-weight:620}
+.profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.profile-card{min-width:0;padding:20px;border:1px solid rgba(237,236,229,.12);border-radius:14px;background:rgba(255,255,255,.035)}
+.profile-card .eyebrow{margin-bottom:9px}
+.profile-card h3{margin:0 0 8px;font-size:16px;font-weight:620}
+.profile-card p{margin:0;color:#b9beb5;font-size:13px;line-height:1.8}
+.profile-principles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 26px;margin:16px 0 0;padding:0;list-style:none}
+.profile-principles li{position:relative;padding-left:16px;color:#c4c8bd;font-size:14px;line-height:1.8}
+.profile-principles li:before{position:absolute;left:0;top:.78em;width:5px;height:5px;border-radius:50%;background:#b8a486;content:""}
+.page-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.page-links .list-card{height:100%}
+.collection-summary{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.collection-summary span{padding:8px 12px;border:1px solid rgba(237,236,229,.12);border-radius:9px;color:#c7c8be;font-size:12px}
+.collection-summary strong{color:#e9e1d2;font-weight:700}
+.collection-note{margin-top:24px;padding:18px 20px;border:1px solid rgba(237,236,229,.1);border-radius:13px;background:rgba(255,255,255,.025)}
+.collection-note h2{margin:0 0 7px;font-size:15px;font-weight:620}
+.collection-note p{margin:0;color:#b9beb5;font-size:13px;line-height:1.8}
+.project-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.project-card-head h2{margin:0}
+.project-status{display:inline-flex;align-items:center;flex:0 0 auto;padding:5px 9px;border:1px solid rgba(214,185,138,.2);border-radius:99px;color:#d4c3a6;font-size:11px;line-height:1.4}
+.project-meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0 0}
+.project-links{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px}
+.project-links .back-link{margin-top:0}
+@media(max-width:760px){.profile-grid{grid-template-columns:1fr}.profile-principles{grid-template-columns:1fr}.page-links{grid-template-columns:1fr}}
+@media(max-width:520px){.project-card-head{display:block}.project-card-head .project-status{margin-top:10px}}
 .page-list{display:grid;gap:14px;margin-top:30px}
 .list-card{display:block;padding:22px 24px;border:1px solid rgba(237,236,229,.12);border-radius:15px;background:rgba(255,255,255,.035);text-decoration:none;transition:border-color .18s,background .18s}
 .list-card:hover{border-color:rgba(214,185,138,.52);background:rgba(255,255,255,.06)}
 .list-card h2{margin:0 0 8px;font-size:21px;font-weight:620}
 .list-card p{margin:0;color:#b9beb5;line-height:1.75}
+.card-action{display:inline-block;margin-top:16px;color:#d1b58c;font-size:12px;font-weight:650;text-decoration:underline;text-underline-offset:4px}
+.card-action:hover{color:#f0d4a7}
 .meta{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px;color:#aaa99f;font-size:12px}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
 .tag{padding:5px 9px;border:1px solid rgba(237,236,229,.14);border-radius:99px;color:#c7c8be;font-size:11px}
@@ -51,6 +79,10 @@ h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:65
 .article-paper{min-width:0;padding:clamp(22px,4vw,44px);border-radius:18px;background:#f1eee6;color:#292b28;box-shadow:0 20px 60px rgba(0,0,0,.2)}
 .article-paper h1{font-size:clamp(27px,4vw,40px);line-height:1.28;color:#242723}
 .article-paper .meta{color:#74766e}
+.article-paper .tags{margin:0 0 22px}
+.article-paper .tag{border-color:rgba(41,43,40,.16);color:#61645c}
+.article-paper .back-link{color:#69583f}
+.article-paper .back-link:hover{color:#3e473d}
 .article-body{font-size:16px;line-height:1.9;overflow-wrap:anywhere}
 .article-body h2{margin:2.1em 0 .7em;font-size:23px;line-height:1.4}
 .article-body h3{margin:1.8em 0 .55em;font-size:18px;line-height:1.5}
@@ -92,13 +124,14 @@ h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:65
 <header class="site-header">
     <a class="brand" href="/modern-desk-site/" aria-label="Modern Desk 首页">MODERN DESK</a>
     <nav class="site-nav" aria-label="主导航">
-      <a href="/modern-desk-site/" >空间首页</a>
       <a href="/modern-desk-site/about/">关于</a>
       <a href="/modern-desk-site/articles/">文章</a>
       <a href="/modern-desk-site/projects/">项目</a>
     </nav>
   </header>
-<main><p class="eyebrow">WRITING</p><h1>文章</h1><p class="lead">按主题浏览工程实践、技术架构与项目记录。</p>
+<main><p class="eyebrow">WRITING / ENGINEERING NOTES</p><h1>技术文章</h1><p class="lead">围绕 CDN 与分布式系统、Go Runtime、高并发服务和 3D/Web 工程，记录设计思路、实现过程与验证边界。</p>
+<div class="collection-summary"><span><strong>3</strong> 篇文章</span><span><strong>3</strong> 个主题</span></div>
+<section class="collection-note"><h2>阅读说明</h2><p>文章以工程问题和技术机制为主线。涉及通用设计模式时会说明适用条件；涉及个人 Demo 或实验时会标注验证范围，不把方案讨论等同于生产落地。</p></section>
 <nav class="category-nav" aria-label="文章分类"><a href="#category-web-3d">3D 与 Web</a><a href="#category-backend-distributed-systems">后端与分布式系统</a><a href="#category-go-concurrency">Go 与高并发</a></nav><section class="category-section" id="category-web-3d" aria-labelledby="category-web-3d-title">
       <h2 id="category-web-3d-title">3D 与 Web</h2>
       <p class="category-description">围绕 Three.js、WebGL、内容呈现与个人网站架构的实践记录。</p>
@@ -107,6 +140,7 @@ h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:65
       <h2>Three.js 个人数字空间：让 3D 体验与内容访问共存</h2>
       <p>从内容与场景解耦、Markdown 双轨渲染、静态页面生成到 WebGL 降级，梳理 Modern Desk 如何兼顾 3D 探索体验与普通网页的可访问性。</p>
       <div class="tags"><span class="tag">Three.js</span><span class="tag">技术架构</span><span class="tag">静态网站</span><span class="tag">Markdown</span><span class="tag">WebGL</span></div>
+      <span class="card-action">阅读文章 →</span>
     </a></div>
     </section><section class="category-section" id="category-backend-distributed-systems" aria-labelledby="category-backend-distributed-systems-title">
       <h2 id="category-backend-distributed-systems-title">后端与分布式系统</h2>
@@ -116,6 +150,7 @@ h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:65
       <h2>CDN 缓存一致性：从失效通知到版本收敛</h2>
       <p>从多层缓存失效链路出发，分析版本栅栏、原子状态更新、旧回源结果保护、并发回源合并与离线节点恢复。</p>
       <div class="tags"><span class="tag">CDN</span><span class="tag">分布式系统</span><span class="tag">缓存一致性</span><span class="tag">Redis</span><span class="tag">Go</span></div>
+      <span class="card-action">阅读文章 →</span>
     </a></div>
     </section><section class="category-section" id="category-go-concurrency" aria-labelledby="category-go-concurrency-title">
       <h2 id="category-go-concurrency-title">Go 与高并发</h2>
@@ -125,6 +160,7 @@ h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:65
       <h2>Go 高并发调度：GMP、Netpoller 与调度延迟排查</h2>
       <p>从 G、M、P 的职责边界出发，解释网络 I/O 与系统调用阻塞的不同调度路径，并用 pprof 和 trace 分析高并发服务中的调度等待。</p>
       <div class="tags"><span class="tag">Go</span><span class="tag">GMP</span><span class="tag">Goroutine</span><span class="tag">Netpoller</span><span class="tag">pprof</span><span class="tag">Trace</span></div>
+      <span class="card-action">阅读文章 →</span>
     </a></div>
     </section>
 <a class="back-link" href="/modern-desk-site/">← 返回 3D 空间</a></main>

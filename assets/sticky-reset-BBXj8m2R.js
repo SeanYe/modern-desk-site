@@ -1,0 +1,1 @@
+function e(e,t){let n=[];for(let r of e){if(!t(r.id,r.x,r.y))throw Error(`Unable to reset sticky note position: `+r.id);n.push(r.id)}return n}export{e as t};

@@ -4,15 +4,15 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="icon" href="/modern-desk-site/favicon.svg" />
-<meta name="description" content="Modern Desk 的项目与实践记录。" />
+<meta name="description" content="个人项目、工程实验与 AI 应用 Demo，明确区分公开源码、在线体验和本地原型。" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Modern Desk" />
 <meta property="og:title" content="项目 · Modern Desk" />
-<meta property="og:description" content="Modern Desk 的项目与实践记录。" />
+<meta property="og:description" content="个人项目、工程实验与 AI 应用 Demo，明确区分公开源码、在线体验和本地原型。" />
 <link rel="canonical" href="https://seanye.github.io/modern-desk-site/projects/" /><meta property="og:url" content="https://seanye.github.io/modern-desk-site/projects/" />
 
 <title>项目 · Modern Desk</title>
-<style>
+<style data-static-page-styles>
 :root{color-scheme:dark;font-family:Inter,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;background:#111513;color:#edece5;font-synthesis:none;text-rendering:optimizeLegibility}
 *{box-sizing:border-box}
 body{margin:0;min-width:320px;background:radial-gradient(ellipse at 15% 0%,rgba(103,119,102,.16),transparent 42%),#111513;color:#edece5}
@@ -33,11 +33,39 @@ h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:65
 .profile-links{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:22px}
 .profile-links h2{width:100%;margin:0;color:#b8a486;font-size:12px;font-weight:700;letter-spacing:.12em}
 .profile-links .back-link{margin-top:0}
+.profile-section{margin-top:38px}
+.profile-section>h2{margin:0 0 14px;font-size:20px;font-weight:620}
+.profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.profile-card{min-width:0;padding:20px;border:1px solid rgba(237,236,229,.12);border-radius:14px;background:rgba(255,255,255,.035)}
+.profile-card .eyebrow{margin-bottom:9px}
+.profile-card h3{margin:0 0 8px;font-size:16px;font-weight:620}
+.profile-card p{margin:0;color:#b9beb5;font-size:13px;line-height:1.8}
+.profile-principles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 26px;margin:16px 0 0;padding:0;list-style:none}
+.profile-principles li{position:relative;padding-left:16px;color:#c4c8bd;font-size:14px;line-height:1.8}
+.profile-principles li:before{position:absolute;left:0;top:.78em;width:5px;height:5px;border-radius:50%;background:#b8a486;content:""}
+.page-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.page-links .list-card{height:100%}
+.collection-summary{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.collection-summary span{padding:8px 12px;border:1px solid rgba(237,236,229,.12);border-radius:9px;color:#c7c8be;font-size:12px}
+.collection-summary strong{color:#e9e1d2;font-weight:700}
+.collection-note{margin-top:24px;padding:18px 20px;border:1px solid rgba(237,236,229,.1);border-radius:13px;background:rgba(255,255,255,.025)}
+.collection-note h2{margin:0 0 7px;font-size:15px;font-weight:620}
+.collection-note p{margin:0;color:#b9beb5;font-size:13px;line-height:1.8}
+.project-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.project-card-head h2{margin:0}
+.project-status{display:inline-flex;align-items:center;flex:0 0 auto;padding:5px 9px;border:1px solid rgba(214,185,138,.2);border-radius:99px;color:#d4c3a6;font-size:11px;line-height:1.4}
+.project-meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0 0}
+.project-links{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px}
+.project-links .back-link{margin-top:0}
+@media(max-width:760px){.profile-grid{grid-template-columns:1fr}.profile-principles{grid-template-columns:1fr}.page-links{grid-template-columns:1fr}}
+@media(max-width:520px){.project-card-head{display:block}.project-card-head .project-status{margin-top:10px}}
 .page-list{display:grid;gap:14px;margin-top:30px}
 .list-card{display:block;padding:22px 24px;border:1px solid rgba(237,236,229,.12);border-radius:15px;background:rgba(255,255,255,.035);text-decoration:none;transition:border-color .18s,background .18s}
 .list-card:hover{border-color:rgba(214,185,138,.52);background:rgba(255,255,255,.06)}
 .list-card h2{margin:0 0 8px;font-size:21px;font-weight:620}
 .list-card p{margin:0;color:#b9beb5;line-height:1.75}
+.card-action{display:inline-block;margin-top:16px;color:#d1b58c;font-size:12px;font-weight:650;text-decoration:underline;text-underline-offset:4px}
+.card-action:hover{color:#f0d4a7}
 .meta{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px;color:#aaa99f;font-size:12px}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
 .tag{padding:5px 9px;border:1px solid rgba(237,236,229,.14);border-radius:99px;color:#c7c8be;font-size:11px}
@@ -51,6 +79,10 @@ h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:65
 .article-paper{min-width:0;padding:clamp(22px,4vw,44px);border-radius:18px;background:#f1eee6;color:#292b28;box-shadow:0 20px 60px rgba(0,0,0,.2)}
 .article-paper h1{font-size:clamp(27px,4vw,40px);line-height:1.28;color:#242723}
 .article-paper .meta{color:#74766e}
+.article-paper .tags{margin:0 0 22px}
+.article-paper .tag{border-color:rgba(41,43,40,.16);color:#61645c}
+.article-paper .back-link{color:#69583f}
+.article-paper .back-link:hover{color:#3e473d}
 .article-body{font-size:16px;line-height:1.9;overflow-wrap:anywhere}
 .article-body h2{margin:2.1em 0 .7em;font-size:23px;line-height:1.4}
 .article-body h3{margin:1.8em 0 .55em;font-size:18px;line-height:1.5}
@@ -92,17 +124,28 @@ h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:65
 <header class="site-header">
     <a class="brand" href="/modern-desk-site/" aria-label="Modern Desk 首页">MODERN DESK</a>
     <nav class="site-nav" aria-label="主导航">
-      <a href="/modern-desk-site/" >空间首页</a>
       <a href="/modern-desk-site/about/">关于</a>
       <a href="/modern-desk-site/articles/">文章</a>
       <a href="/modern-desk-site/projects/">项目</a>
     </nav>
   </header>
-<main><p class="eyebrow">PROJECTS</p><h1>项目</h1><p class="lead">用可访问的项目页面说明目标、实现方式、技术取舍和当前边界。</p>
+<main><p class="eyebrow">PROJECTS / BUILDS</p><h1>项目与实验</h1><p class="lead">这里展示持续构建的个人项目与可运行实验。每个条目说明目标、技术方案、当前状态和未覆盖的边界；生产项目、公开实验和本地 Demo 不混为一谈。</p>
+<div class="collection-summary"><span><strong>3</strong> 个项目与实验</span><span><strong>2</strong> 个公开入口</span></div>
 <div class="page-list"><a class="list-card" href="/modern-desk-site/projects/modern-desk/">
-      <h2>Modern Desk</h2>
+      <div class="project-card-head"><h2>Modern Desk</h2><span class="project-status">持续开发中</span></div>
       <p>一个以 3D 桌面为入口的个人数字空间，用空间化方式展示文章、项目与公开内容。</p>
       <div class="tags"><span class="tag">Three.js</span><span class="tag">TypeScript</span><span class="tag">Vite</span><span class="tag">WebGL</span></div>
+      <span class="card-action">查看项目详情 →</span>
+    </a><a class="list-card" href="/modern-desk-site/projects/cdn-go-high-concurrency-lab/">
+      <div class="project-card-head"><h2>Go 高并发网络服务实验室</h2><span class="project-status">公开实验 · 持续完善</span></div>
+      <p>将有界并发、超时重试、熔断、可观测性与 CDN 缓存回源机制落成可运行的 Go 实验服务。</p>
+      <div class="tags"><span class="tag">Go 1.23+</span><span class="tag">HTTP</span><span class="tag">Redis 7</span><span class="tag">singleflight</span><span class="tag">并发测试</span></div>
+      <span class="card-action">查看项目详情 →</span>
+    </a><a class="list-card" href="/modern-desk-site/projects/hybrid-rag-qa-demo/">
+      <div class="project-card-head"><h2>Hybrid RAG 问答 Demo</h2><span class="project-status">本地 Demo · 未公开</span></div>
+      <p>面向 PDF 文档的本地检索问答原型，验证结构化切分、BM25 与向量混合召回、RRF 融合及 reranker 重排。</p>
+      <div class="tags"><span class="tag">Python</span><span class="tag">LangChain</span><span class="tag">PyMuPDF</span><span class="tag">Chroma</span><span class="tag">BM25</span><span class="tag">RRF</span><span class="tag">BGE Reranker</span></div>
+      <span class="card-action">查看项目详情 →</span>
     </a></div>
 <a class="back-link" href="/modern-desk-site/">← 返回 3D 空间</a></main>
 <footer class="page-footer">Modern Desk · 一个可以探索的个人数字空间</footer>

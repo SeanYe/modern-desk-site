@@ -4,15 +4,15 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="icon" href="/modern-desk-site/favicon.svg" />
-<meta name="description" content="长期从事后端研发，主要使用 Java 与 Go，关注分布式系统、服务架构与工程质量。当前持续探索 Python、RAG 与 AI Agent 的工程化实践，通过可运行 Demo 和技术文章记录方案设计、实现过程与验证边界。" />
+<meta name="description" content="专注 Java / Go 后端与平台研发，参与 CDN 平台、节点管理、配置分发和平台服务集成，关注分布式系统与工程质量。当前通过个人 Demo 探索 RAG、LLM 与 AI Agent 工程实践。" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Modern Desk" />
 <meta property="og:title" content="关于 SeanYe · Modern Desk" />
-<meta property="og:description" content="长期从事后端研发，主要使用 Java 与 Go，关注分布式系统、服务架构与工程质量。当前持续探索 Python、RAG 与 AI Agent 的工程化实践，通过可运行 Demo 和技术文章记录方案设计、实现过程与验证边界。" />
+<meta property="og:description" content="专注 Java / Go 后端与平台研发，参与 CDN 平台、节点管理、配置分发和平台服务集成，关注分布式系统与工程质量。当前通过个人 Demo 探索 RAG、LLM 与 AI Agent 工程实践。" />
 <link rel="canonical" href="https://seanye.github.io/modern-desk-site/about/" /><meta property="og:url" content="https://seanye.github.io/modern-desk-site/about/" />
 
 <title>关于 SeanYe · Modern Desk</title>
-<style>
+<style data-static-page-styles>
 :root{color-scheme:dark;font-family:Inter,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;background:#111513;color:#edece5;font-synthesis:none;text-rendering:optimizeLegibility}
 *{box-sizing:border-box}
 body{margin:0;min-width:320px;background:radial-gradient(ellipse at 15% 0%,rgba(103,119,102,.16),transparent 42%),#111513;color:#edece5}
@@ -33,11 +33,39 @@ h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:65
 .profile-links{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:22px}
 .profile-links h2{width:100%;margin:0;color:#b8a486;font-size:12px;font-weight:700;letter-spacing:.12em}
 .profile-links .back-link{margin-top:0}
+.profile-section{margin-top:38px}
+.profile-section>h2{margin:0 0 14px;font-size:20px;font-weight:620}
+.profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.profile-card{min-width:0;padding:20px;border:1px solid rgba(237,236,229,.12);border-radius:14px;background:rgba(255,255,255,.035)}
+.profile-card .eyebrow{margin-bottom:9px}
+.profile-card h3{margin:0 0 8px;font-size:16px;font-weight:620}
+.profile-card p{margin:0;color:#b9beb5;font-size:13px;line-height:1.8}
+.profile-principles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 26px;margin:16px 0 0;padding:0;list-style:none}
+.profile-principles li{position:relative;padding-left:16px;color:#c4c8bd;font-size:14px;line-height:1.8}
+.profile-principles li:before{position:absolute;left:0;top:.78em;width:5px;height:5px;border-radius:50%;background:#b8a486;content:""}
+.page-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.page-links .list-card{height:100%}
+.collection-summary{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.collection-summary span{padding:8px 12px;border:1px solid rgba(237,236,229,.12);border-radius:9px;color:#c7c8be;font-size:12px}
+.collection-summary strong{color:#e9e1d2;font-weight:700}
+.collection-note{margin-top:24px;padding:18px 20px;border:1px solid rgba(237,236,229,.1);border-radius:13px;background:rgba(255,255,255,.025)}
+.collection-note h2{margin:0 0 7px;font-size:15px;font-weight:620}
+.collection-note p{margin:0;color:#b9beb5;font-size:13px;line-height:1.8}
+.project-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.project-card-head h2{margin:0}
+.project-status{display:inline-flex;align-items:center;flex:0 0 auto;padding:5px 9px;border:1px solid rgba(214,185,138,.2);border-radius:99px;color:#d4c3a6;font-size:11px;line-height:1.4}
+.project-meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0 0}
+.project-links{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px}
+.project-links .back-link{margin-top:0}
+@media(max-width:760px){.profile-grid{grid-template-columns:1fr}.profile-principles{grid-template-columns:1fr}.page-links{grid-template-columns:1fr}}
+@media(max-width:520px){.project-card-head{display:block}.project-card-head .project-status{margin-top:10px}}
 .page-list{display:grid;gap:14px;margin-top:30px}
 .list-card{display:block;padding:22px 24px;border:1px solid rgba(237,236,229,.12);border-radius:15px;background:rgba(255,255,255,.035);text-decoration:none;transition:border-color .18s,background .18s}
 .list-card:hover{border-color:rgba(214,185,138,.52);background:rgba(255,255,255,.06)}
 .list-card h2{margin:0 0 8px;font-size:21px;font-weight:620}
 .list-card p{margin:0;color:#b9beb5;line-height:1.75}
+.card-action{display:inline-block;margin-top:16px;color:#d1b58c;font-size:12px;font-weight:650;text-decoration:underline;text-underline-offset:4px}
+.card-action:hover{color:#f0d4a7}
 .meta{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px;color:#aaa99f;font-size:12px}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
 .tag{padding:5px 9px;border:1px solid rgba(237,236,229,.14);border-radius:99px;color:#c7c8be;font-size:11px}
@@ -51,6 +79,10 @@ h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:65
 .article-paper{min-width:0;padding:clamp(22px,4vw,44px);border-radius:18px;background:#f1eee6;color:#292b28;box-shadow:0 20px 60px rgba(0,0,0,.2)}
 .article-paper h1{font-size:clamp(27px,4vw,40px);line-height:1.28;color:#242723}
 .article-paper .meta{color:#74766e}
+.article-paper .tags{margin:0 0 22px}
+.article-paper .tag{border-color:rgba(41,43,40,.16);color:#61645c}
+.article-paper .back-link{color:#69583f}
+.article-paper .back-link:hover{color:#3e473d}
 .article-body{font-size:16px;line-height:1.9;overflow-wrap:anywhere}
 .article-body h2{margin:2.1em 0 .7em;font-size:23px;line-height:1.4}
 .article-body h3{margin:1.8em 0 .55em;font-size:18px;line-height:1.5}
@@ -92,7 +124,6 @@ h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:65
 <header class="site-header">
     <a class="brand" href="/modern-desk-site/" aria-label="Modern Desk 首页">MODERN DESK</a>
     <nav class="site-nav" aria-label="主导航">
-      <a href="/modern-desk-site/" >空间首页</a>
       <a href="/modern-desk-site/about/">关于</a>
       <a href="/modern-desk-site/articles/">文章</a>
       <a href="/modern-desk-site/projects/">项目</a>
@@ -101,11 +132,31 @@ h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:65
 <main><p class="eyebrow">ABOUT / ENGINEERING</p>
 <h1>SeanYe</h1>
 <p class="lead">12 年研发经验 · Java / Go 后端 · 分布式系统与云原生</p>
-<div class="profile-copy"><p class="profile-bio">长期从事后端研发，主要使用 Java 与 Go，关注分布式系统、服务架构与工程质量。当前持续探索 Python、RAG 与 AI Agent 的工程化实践，通过可运行 Demo 和技术文章记录方案设计、实现过程与验证边界。</p></div>
-
-<section class="page-list">
-<div class="list-card"><h2>关注方向</h2><p>后端工程、分布式系统与云原生；持续探索 RAG、LLM 与 AI Agent 的工程化实践。</p></div>
-<div class="list-card"><h2>这里记录什么</h2><p>真实项目、技术方案、实现过程和复盘。实验与 Demo 会明确标注，不将验证中的方案描述为生产经验。</p></div>
+<div class="profile-copy"><p class="profile-bio">专注 Java / Go 后端与平台研发，参与 CDN 平台、节点管理、配置分发和平台服务集成，关注分布式系统与工程质量。当前通过个人 Demo 探索 RAG、LLM 与 AI Agent 工程实践。</p></div>
+<section class="profile-links" aria-label="公开链接"><h2>公开链接</h2><a class="back-link" href="https://github.com/SeanYe" target="_blank" rel="noopener noreferrer">GitHub ↗</a></section>
+<section class="profile-section" aria-labelledby="profile-focus-title">
+<h2 id="profile-focus-title">技术方向</h2>
+<div class="profile-grid">
+<article class="profile-card"><p class="eyebrow">BACKEND / PLATFORM</p><h3>后端与平台系统</h3><p>Java 8 年+、Go 4 年+，关注 API 设计、服务边界、配置分发、平台集成与工程质量。</p></article>
+<article class="profile-card"><p class="eyebrow">DISTRIBUTED SYSTEMS</p><h3>分布式与稳定性</h3><p>围绕 CDN、缓存一致性、高并发服务、异步任务、失败恢复和可观测性，关注复杂链路中的状态与时序。</p></article>
+<article class="profile-card"><p class="eyebrow">AI APPLICATIONS</p><h3>RAG 与 AI 应用</h3><p>使用 Python 验证文档解析、混合检索与重排；Agent 方向持续学习和构建 Demo，明确区分原型探索与生产交付。</p></article>
+</div>
+</section>
+<section class="profile-section" aria-labelledby="profile-practice-title">
+<h2 id="profile-practice-title">工程实践方式</h2>
+<ul class="profile-principles">
+<li>先明确问题边界、上下游依赖和关键状态，再选择实现方案。</li>
+<li>关注异常路径：超时、重试、幂等、并发竞争与恢复策略。</li>
+<li>用自动化测试和可观测数据验证关键行为，不用未经验证的指标包装结果。</li>
+<li>记录技术取舍、实现范围和已知限制，让经验可以复查和复用。</li>
+</ul>
+</section>
+<section class="profile-section" aria-labelledby="profile-content-title">
+<h2 id="profile-content-title">在这里继续了解</h2>
+<div class="page-links">
+<a class="list-card" href="/modern-desk-site/articles/"><h2>技术文章</h2><p>阅读 CDN 缓存一致性、Go Runtime 调度与 3D/Web 架构相关记录。</p><span class="card-action">浏览文章 →</span></a>
+<a class="list-card" href="/modern-desk-site/projects/"><h2>项目与实验</h2><p>查看个人网站、Go 高并发实验和本地 RAG Demo，了解各自的实现边界。</p><span class="card-action">查看项目 →</span></a>
+</div>
 </section>
 <a class="back-link" href="/modern-desk-site/">← 返回 3D 空间</a></main>
 <footer class="page-footer">Modern Desk · 一个可以探索的个人数字空间</footer>

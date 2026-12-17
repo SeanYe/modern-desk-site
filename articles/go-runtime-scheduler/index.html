@@ -12,7 +12,7 @@
 <link rel="canonical" href="https://seanye.github.io/modern-desk-site/articles/go-runtime-scheduler/" /><meta property="og:url" content="https://seanye.github.io/modern-desk-site/articles/go-runtime-scheduler/" />
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Go 高并发调度：GMP、Netpoller 与调度延迟排查","description":"从 G、M、P 的职责边界出发，解释网络 I/O 与系统调用阻塞的不同调度路径，并用 pprof 和 trace 分析高并发服务中的调度等待。","author":{"@type":"Person","name":"SeanYe"},"datePublished":"2026-12-13","inLanguage":"zh-CN","@id":"https://seanye.github.io/modern-desk-site/articles/go-runtime-scheduler/#article","url":"https://seanye.github.io/modern-desk-site/articles/go-runtime-scheduler/","mainEntityOfPage":{"@type":"WebPage","@id":"https://seanye.github.io/modern-desk-site/articles/go-runtime-scheduler/"}},{"@type":"BreadcrumbList","@id":"https://seanye.github.io/modern-desk-site/articles/go-runtime-scheduler/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://seanye.github.io/modern-desk-site/"},{"@type":"ListItem","position":2,"name":"文章","item":"https://seanye.github.io/modern-desk-site/articles/"},{"@type":"ListItem","position":3,"name":"Go 高并发调度：GMP、Netpoller 与调度延迟排查","item":"https://seanye.github.io/modern-desk-site/articles/go-runtime-scheduler/"}]}]}</script>
 <title>Go 高并发调度：GMP、Netpoller 与调度延迟排查 · Modern Desk</title>
-<style>
+<style data-static-page-styles>
 :root{color-scheme:dark;font-family:Inter,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;background:#111513;color:#edece5;font-synthesis:none;text-rendering:optimizeLegibility}
 *{box-sizing:border-box}
 body{margin:0;min-width:320px;background:radial-gradient(ellipse at 15% 0%,rgba(103,119,102,.16),transparent 42%),#111513;color:#edece5}
@@ -33,11 +33,39 @@ h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:65
 .profile-links{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:22px}
 .profile-links h2{width:100%;margin:0;color:#b8a486;font-size:12px;font-weight:700;letter-spacing:.12em}
 .profile-links .back-link{margin-top:0}
+.profile-section{margin-top:38px}
+.profile-section>h2{margin:0 0 14px;font-size:20px;font-weight:620}
+.profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.profile-card{min-width:0;padding:20px;border:1px solid rgba(237,236,229,.12);border-radius:14px;background:rgba(255,255,255,.035)}
+.profile-card .eyebrow{margin-bottom:9px}
+.profile-card h3{margin:0 0 8px;font-size:16px;font-weight:620}
+.profile-card p{margin:0;color:#b9beb5;font-size:13px;line-height:1.8}
+.profile-principles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 26px;margin:16px 0 0;padding:0;list-style:none}
+.profile-principles li{position:relative;padding-left:16px;color:#c4c8bd;font-size:14px;line-height:1.8}
+.profile-principles li:before{position:absolute;left:0;top:.78em;width:5px;height:5px;border-radius:50%;background:#b8a486;content:""}
+.page-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.page-links .list-card{height:100%}
+.collection-summary{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.collection-summary span{padding:8px 12px;border:1px solid rgba(237,236,229,.12);border-radius:9px;color:#c7c8be;font-size:12px}
+.collection-summary strong{color:#e9e1d2;font-weight:700}
+.collection-note{margin-top:24px;padding:18px 20px;border:1px solid rgba(237,236,229,.1);border-radius:13px;background:rgba(255,255,255,.025)}
+.collection-note h2{margin:0 0 7px;font-size:15px;font-weight:620}
+.collection-note p{margin:0;color:#b9beb5;font-size:13px;line-height:1.8}
+.project-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.project-card-head h2{margin:0}
+.project-status{display:inline-flex;align-items:center;flex:0 0 auto;padding:5px 9px;border:1px solid rgba(214,185,138,.2);border-radius:99px;color:#d4c3a6;font-size:11px;line-height:1.4}
+.project-meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0 0}
+.project-links{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px}
+.project-links .back-link{margin-top:0}
+@media(max-width:760px){.profile-grid{grid-template-columns:1fr}.profile-principles{grid-template-columns:1fr}.page-links{grid-template-columns:1fr}}
+@media(max-width:520px){.project-card-head{display:block}.project-card-head .project-status{margin-top:10px}}
 .page-list{display:grid;gap:14px;margin-top:30px}
 .list-card{display:block;padding:22px 24px;border:1px solid rgba(237,236,229,.12);border-radius:15px;background:rgba(255,255,255,.035);text-decoration:none;transition:border-color .18s,background .18s}
 .list-card:hover{border-color:rgba(214,185,138,.52);background:rgba(255,255,255,.06)}
 .list-card h2{margin:0 0 8px;font-size:21px;font-weight:620}
 .list-card p{margin:0;color:#b9beb5;line-height:1.75}
+.card-action{display:inline-block;margin-top:16px;color:#d1b58c;font-size:12px;font-weight:650;text-decoration:underline;text-underline-offset:4px}
+.card-action:hover{color:#f0d4a7}
 .meta{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px;color:#aaa99f;font-size:12px}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
 .tag{padding:5px 9px;border:1px solid rgba(237,236,229,.14);border-radius:99px;color:#c7c8be;font-size:11px}
@@ -51,6 +79,10 @@ h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:65
 .article-paper{min-width:0;padding:clamp(22px,4vw,44px);border-radius:18px;background:#f1eee6;color:#292b28;box-shadow:0 20px 60px rgba(0,0,0,.2)}
 .article-paper h1{font-size:clamp(27px,4vw,40px);line-height:1.28;color:#242723}
 .article-paper .meta{color:#74766e}
+.article-paper .tags{margin:0 0 22px}
+.article-paper .tag{border-color:rgba(41,43,40,.16);color:#61645c}
+.article-paper .back-link{color:#69583f}
+.article-paper .back-link:hover{color:#3e473d}
 .article-body{font-size:16px;line-height:1.9;overflow-wrap:anywhere}
 .article-body h2{margin:2.1em 0 .7em;font-size:23px;line-height:1.4}
 .article-body h3{margin:1.8em 0 .55em;font-size:18px;line-height:1.5}
@@ -92,7 +124,6 @@ h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:65
 <header class="site-header">
     <a class="brand" href="/modern-desk-site/" aria-label="Modern Desk 首页">MODERN DESK</a>
     <nav class="site-nav" aria-label="主导航">
-      <a href="/modern-desk-site/" >空间首页</a>
       <a href="/modern-desk-site/about/">关于</a>
       <a href="/modern-desk-site/articles/">文章</a>
       <a href="/modern-desk-site/projects/">项目</a>
@@ -102,7 +133,8 @@ h1{max-width:780px;margin:0 0 15px;font-size:clamp(30px,5vw,48px);font-weight:65
 <div class="article-layout">
 <article class="article-paper">
 <h1>Go 高并发调度：GMP、Netpoller 与调度延迟排查</h1>
-<div class="meta"><time datetime="2026-12-13">2026.12.13</time></div>
+<div class="meta"><time datetime="2026-12-13">2026.12.13</time><span>作者：SeanYe</span></div>
+<div class="tags"><span class="tag">Go</span><span class="tag">GMP</span><span class="tag">Goroutine</span><span class="tag">Netpoller</span><span class="tag">pprof</span><span class="tag">Trace</span></div>
 <div class="article-body">
 <p>Go 的 goroutine 很轻量，但“创建 goroutine 的成本低”不等于“并发没有成本”。当请求量上升、下游变慢或 CPU 资源受限时，真正决定服务表现的，是任务如何进入调度队列、何时获得执行机会，以及阻塞发生后运行时如何释放和重新分配执行资源。</p>
 <p>理解 Go 高并发，不能只记住 G、M、P 三个名词。更重要的是区分不同类型的等待：等待 channel、等待网络 I/O、执行阻塞系统调用，以及持续占用 CPU 的计算任务，它们对调度器的影响并不相同。</p>
