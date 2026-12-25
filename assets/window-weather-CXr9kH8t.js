@@ -1,0 +1,1 @@
+function e(e){return Math.min(1,Math.max(0,e))}function t(t,n,r){let i=e((r-t)/(n-t));return i*i*(3-2*i)}function n(n){let r=(((Number.isFinite(n)?Math.max(0,n):0)+28)%168+168)%168,i=t(4,30,r),a=t(70,108,r),o=t(140,164,r);return{cloudCover:e(.18+i*.72-a*.56+o*.36),rainIntensity:e(t(16,29,r)*(1-t(58,82,r))*.68)}}export{n as t};

@@ -1,0 +1,1 @@
+export{t as getPaperPageAction,n as getVisiblePaperPages}from"./paper-pagination-Db9OXtrn.js";

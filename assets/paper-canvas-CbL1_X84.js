@@ -1,0 +1,1 @@
+function e(e,t){e.image=t,e.needsUpdate=!0}export{e as t};

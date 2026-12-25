@@ -1,0 +1,1 @@
+export{t as NOTEBOOK_FONT_STACK,n as STICKY_FONT_STACK,r as createPaperTypographyRequestGuard,i as preferLoadedFamily,a as waitForPaperFontStylesheets,o as waitForPaperFonts,s as waitForPaperTypography}from"./paper-fonts-Z1qYdyoU.js";
